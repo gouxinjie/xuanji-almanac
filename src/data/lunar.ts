@@ -389,7 +389,14 @@ export interface BaziResult {
   shiShenGan: string[]
   animal: string
   dayMaster: string
+  /** 出生在本年立春之前：年柱与生肖仍属上一年（与公历年号不同） */
+  beforeLiChun: boolean
+  /** 本年立春日期，形如「2-4」 */
+  liChunDate: string
 }
+
+const ZHI = '子丑寅卯辰巳午未申酉戌亥'
+const SHENG_XIAO = '鼠牛虎兔龙蛇马羊猴鸡狗猪'
 
 export function getBazi(date: Date): BaziResult {
   const s = Solar.fromYmdHms(
@@ -398,8 +405,20 @@ export function getBazi(date: Date): BaziResult {
   )
   const l = s.getLunar()
   const ec = l.getEightChar()
+  const yearGZ = ec.getYear()
+  // 生肖跟随年柱地支（八字以立春换年），而非农历春节，避免「年柱为鼠、生肖为猪」的自相矛盾
+  const animal = SHENG_XIAO[ZHI.indexOf(yearGZ[1])] ?? l.getYearShengXiao()
+  // 本年立春：表内始终含出生公历年 2 月的立春，用于判断生肖是否跨年
+  const liChun = l.getJieQiTable()['立春']
+  const at = (y: number, m: number, d: number, h: number, mi: number, sec = 0) =>
+    Date.UTC(y, m - 1, d, h, mi, sec)
+  const beforeLiChun =
+    !!liChun &&
+    liChun.getYear() === date.getFullYear() &&
+    at(date.getFullYear(), date.getMonth() + 1, date.getDate(), date.getHours(), date.getMinutes()) <
+      at(liChun.getYear(), liChun.getMonth(), liChun.getDay(), liChun.getHour(), liChun.getMinute(), liChun.getSecond())
   return {
-    year: ec.getYear(),
+    year: yearGZ,
     month: ec.getMonth(),
     day: ec.getDay(),
     time: ec.getTime(),
@@ -412,8 +431,10 @@ export function getBazi(date: Date): BaziResult {
     dayWuXing: ec.getDayWuXing(),
     timeWuXing: ec.getTimeWuXing(),
     shiShenGan: [ec.getYearShiShenGan(), ec.getMonthShiShenGan(), ec.getDayShiShenGan(), ec.getTimeShiShenGan()],
-    animal: l.getYearShengXiao(),
+    animal,
     dayMaster: ec.getDay()[0],
+    beforeLiChun,
+    liChunDate: liChun ? `${liChun.getMonth()}-${liChun.getDay()}` : '',
   }
 }
 

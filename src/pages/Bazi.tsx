@@ -288,9 +288,16 @@ export function Bazi() {
               </span>
             </div>
             <div className="h-px bg-[rgba(233,201,124,.1)]" />
-            <div className="flex items-center justify-between gap-3 py-3">
+            <div className="flex items-start justify-between gap-3 py-3">
               <span className="font-calligraphy text-[14.5px] tracking-[2px] text-[#ded3bd]">生肖</span>
-              <span className="font-calligraphy text-[15px] tracking-[2px] text-[#eadcb8]">属{result.animal}</span>
+              <span className="flex flex-col items-end">
+                <span className="font-calligraphy text-[15px] tracking-[2px] text-[#eadcb8]">属{result.animal}</span>
+                {result.beforeLiChun && (
+                  <span className="mt-1 text-[10px] tracking-[1px] text-muted/55">
+                    生于立春（{result.liChunDate}）前 · 仍属{result.year}年
+                  </span>
+                )}
+              </span>
             </div>
           </div>
         </section>
@@ -302,6 +309,7 @@ export function Bazi() {
 
       <p className="sr-only" role="status">
         已排盘：{result.year}年 {result.month}月 {result.day}日 {result.time}时，日主 {result.dayMaster}
+        {result.beforeLiChun ? `，生于立春前，生肖仍属${result.year}年` : ''}
       </p>
     </div>
   )
