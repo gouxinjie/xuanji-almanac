@@ -49,9 +49,9 @@ npm start        # 等同于 preview，3900 端口
 
 ## 部署
 
-线上地址：<http://xuanji.gouxinjie.com>（ECS `47.101.33.206`，站点根目录 `/var/www/xuanji-almanac/dist`，不启用 HTTPS）。站点由 nginx 直接托管构建产物，服务器上不跑 Node 进程、不放源码；nginx 按 `server_name` 匹配域名，80 为唯一入口（如需再用 `:3900` 访问，取消配置里 `listen 3900` 的注释即可）。
+线上地址：<http://xuanji.gouxinjie.com>（ECS `47.101.33.206`，站点根目录 `/var/www/xuanji-almanac/dist`，不启用 HTTPS）。站点由 nginx 直接托管构建产物，服务器上不跑 Node 进程、不放源码。
 
-发布走 GitHub Actions：`.github/workflows/deploy.yml`，push 到 `main` 即自动构建并只把 `dist/` 同步到服务器，也可以在 Actions 页面手动触发（`workflow_dispatch`）。
+发布走 GitHub Actions：push 到 `main` 即自动构建，只把 `dist/` 同步到服务器并 reload nginx。
 
 | 文件 | 用途 |
 | --- | --- |
@@ -59,52 +59,7 @@ npm start        # 等同于 preview，3900 端口
 | `.github/workflows/deploy.yml` | CI 发布：lint、构建、上传 dist、reload nginx、校验 |
 | `deploy/deploy.sh` | 手动发布（CI 不可用时备用） |
 
-### 一次性准备
-
-1. 域名 `xuanji.gouxinjie.com` 的 A 记录指向 `47.101.33.206`；安全组与系统防火墙放行 **80**。
-2. 服务器上确认 nginx 在跑、`rsync` 已安装（发布用它增量同步产物，缺失时 CI 会直接报错）：
-
-```bash
-systemctl is-active nginx
-command -v rsync || yum install -y rsync   # Debian/Ubuntu 用 apt-get install -y rsync
-```
-
-3. 生成部署专用密钥并装到服务器：
-
-```bash
-ssh-keygen -t ed25519 -C "github-actions@xuanji" -f xuanji_deploy -N ""
-ssh-copy-id -i xuanji_deploy.pub root@47.101.33.206
-```
-
-4. 在 GitHub 仓库 `Settings → Secrets and variables → Actions` 添加 Secret：
-
-| Secret | 必填 | 说明 |
-| --- | --- | --- |
-| `ECS_SSH_KEY` | 是 | 私钥全文（`xuanji_deploy` 的内容，含 `BEGIN` / `END` 两行） |
-| `ECS_HOST` | 否 | 默认 `47.101.33.206` |
-| `ECS_USER` | 否 | 默认 `root` |
-| `ECS_PORT` | 否 | 默认 `22` |
-
-私钥不要提交到仓库，配置完可删除本机那份。
-
-### 发布
-
-```bash
-git push origin main
-```
-
-CI 会依次执行 `npm ci` → `npm run lint` → `npm run build` → `rsync` 覆盖 `dist/`（服务器上只留构建产物）→ 安装 `server_xuanji-almanac.conf` → `nginx -t && systemctl reload nginx` → 校验首页与 `/xiu` 子路由。
-
-nginx 配置以仓库为准：每次发布会覆盖 `/etc/nginx/conf.d/server_xuanji-almanac.conf`，需要调整就改仓库里的文件。`ECS_USER` 若不是 root，需该账号对 `/etc/nginx/conf.d`、`/var/www/xuanji-almanac` 与 `systemctl reload nginx` 有免密 sudo 权限。旧方案留下的 `xuanji-almanac.service`（Node 服务）会在首次发布时自动停用并删除。
-
-### 手动发布（备用）
-
-```bash
-bash deploy/deploy.sh --init   # 首次：构建、上传、安装 nginx 配置、生效、校验
-bash deploy/deploy.sh          # 之后：构建、上传、reload、校验
-```
-
-支持 `SSH_TARGET`、`SSH_PORT`、`APP_DIR`、`DOMAIN` 覆盖默认值。nginx 静态托管没有 Node 进程可直连排查，排障直接看 `nginx -t` 输出与 `/var/log/nginx/xuanji-almanac.error.log`。
+首次配置、发布流程、验证、回滚与排障的完整说明见 [DEPLOY.md](./DEPLOY.md)。
 
 ## 目录结构
 
