@@ -1,0 +1,87 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  APP_DIR: /var/www/xuanji-almanac
+  SITE_PORT: 3900
+  DOMAIN: xuanji.gouxinjie.com
+  SSH_HOST: ${{ secrets.ECS_HOST || '47.101.33.206' }}
+  SSH_USER: ${{ secrets.ECS_USER || 'root' }}
+  SSH_PORT: ${{ secrets.ECS_PORT || '22' }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 代码检查
+        run: npm run lint
+
+      - name: 构建
+        run: npm run build
+
+      # 私钥不能直接内嵌进 run 文本里，换行会被破坏，必须经 env 传入再原样写盘
+      - name: 准备 SSH 密钥
+        env:
+          ECS_SSH_KEY: ${{ secrets.ECS_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh
+          printf '%s\n' "$ECS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          echo "SSH_OPTS=-i $HOME/.ssh/deploy_key -p $SSH_PORT -o IdentitiesOnly=yes" >> "$GITHUB_ENV"
+
+      # 仅准备目录，并清掉早期 Node 服务方案留下的配置文件
+      - name: 准备服务器目录
+        run: |
+          ssh $SSH_OPTS "$SSH_USER@$SSH_HOST" "
+            command -v nginx >/dev/null || { echo '服务器 PATH 中找不到 nginx' >&2; exit 1; }
+            command -v rsync >/dev/null || { echo '服务器缺少 rsync，请先安装：apt-get install -y rsync 或 yum install -y rsync' >&2; exit 1; }
+            mkdir -p '$APP_DIR/dist'
+            rm -f /etc/nginx/conf.d/xuanji-almanac.conf
+            if [ -f /etc/systemd/system/xuanji-almanac.service ]; then
+              systemctl disable --now xuanji-almanac >/dev/null 2>&1 || true
+              rm -f /etc/systemd/system/xuanji-almanac.service
+              systemctl daemon-reload
+            fi
+          "
+
+      # 只上传构建产物，服务器上不放任何源码
+      - name: 上传构建产物
+        run: |
+          rsync -az --delete -e "ssh $SSH_OPTS" dist/ "$SSH_USER@$SSH_HOST:$APP_DIR/dist/"
+          ssh $SSH_OPTS "$SSH_USER@$SSH_HOST" "chmod -R a+rX '$APP_DIR'"
+
+      - name: 安装 nginx 配置并生效
+        run: |
+          scp -P "$SSH_PORT" -i ~/.ssh/deploy_key -o IdentitiesOnly=yes \
+            deploy/server_xuanji-almanac.conf "$SSH_USER@$SSH_HOST:/etc/nginx/conf.d/server_xuanji-almanac.conf"
+          ssh $SSH_OPTS "$SSH_USER@$SSH_HOST" "nginx -t && systemctl reload nginx"
+
+      - name: 校验访问
+        run: |
+          curl -sS -o /dev/null -w '首页 %{http_code}\n' "http://$DOMAIN:$SITE_PORT/" || echo "首页校验失败"
+          curl -sS -o /dev/null -w '子路由 /xiu %{http_code}\n' "http://$DOMAIN:$SITE_PORT/xiu" || echo "子路由校验失败"
+          curl -sS -o /dev/null -w '80 跳转 %{http_code} -> %{redirect_url}\n' "http://$DOMAIN/" || echo "80 跳转校验失败"
