@@ -55,7 +55,8 @@ export function getDayAlmanac(date: Date): DayAlmanac {
     solarM: date.getMonth() + 1,
     solarD: date.getDate(),
     week: WEEK[date.getDay()],
-    lunarMonth: l.getMonth() > 0 ? `${l.getMonth()}月` : '正月',
+    // 闰月时 getMonth() 为负数，必须走 getMonthInChinese（返回「闰四」），否则会被误判成正月的月份
+    lunarMonth: `${l.getMonthInChinese()}月`,
     lunarMonthCN: l.getMonthInChinese(),
     lunarDay: lunarDayCN(l.getDay()),
     lunarYear: l.getYearInGanZhi(),
