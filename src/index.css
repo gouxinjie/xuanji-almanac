@@ -83,6 +83,16 @@ body {
 
 .glow-gold { text-shadow: 0 0 22px rgba(233, 201, 124, 0.42); }
 
+/* 高对比度模式：背景裁切填充的文字会被系统画成"空文字"，退回单色文字保证可读 */
+@media (forced-colors: active) {
+  .gold-title {
+    background: none !important;
+    color: CanvasText !important;
+    -webkit-text-fill-color: CanvasText !important;
+    filter: none !important;
+  }
+}
+
 .section-title {
   display: flex;
   align-items: center;
