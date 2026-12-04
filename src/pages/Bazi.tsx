@@ -1,5 +1,17 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type ReactNode,
+} from 'react'
+import { createPortal } from 'react-dom'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { getBazi, type BaziResult } from '../data/lunar'
 import { CalendarIcon, ChevronDown, ClockIcon, MoonIcon, SunIcon } from '../ui/icons'
 import { AmbientBackdrop } from '../ui/AmbientBackdrop'
@@ -141,24 +153,22 @@ export function Bazi() {
             />
           </div>
 
-          <label className="mt-4 block">
+          <div className="mt-4 block">
             <span className="flex items-center gap-1.5 text-[11.5px] tracking-[2px] text-[#e3d7bd]/85">
               <ClockIcon className="h-3.5 w-3.5 text-gold/80" />
               出生时辰
             </span>
-            <span className="relative mt-2 block h-[46px] rounded-[13px] border border-[rgba(233,201,124,.28)] bg-[rgba(6,10,20,.5)] transition-colors focus-within:border-[rgba(233,201,124,.62)] focus-within:shadow-[0_0_0_1px_rgba(233,201,124,.3)]">
-              <select
-                value={hour}
-                onChange={(e) => setHour(+e.target.value)}
-                className="h-full w-full appearance-none rounded-[13px] bg-transparent px-3.5 text-[15px] tracking-[1px] text-[#f0e3c6] outline-none"
-              >
-                {HOURS.map((h) => (
-                  <option key={h.v} value={h.v}>{h.label}</option>
-                ))}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gold/65" />
-            </span>
-          </label>
+            <GoldSelect
+              ariaLabel="出生时辰"
+              value={hour}
+              options={HOURS}
+              onChange={setHour}
+              bordered
+              className="mt-2"
+              triggerClass="h-[46px] rounded-[13px] bg-[rgba(6,10,20,.5)] px-3.5 pr-10 text-[15px] tracking-[1px] text-[#f0e3c6]"
+              chevronClass="right-3.5 h-4 w-4"
+            />
+          </div>
 
           <button
             type="button"
@@ -243,7 +253,7 @@ export function Bazi() {
 
           <div className="relative">
             <div className="flex items-center justify-between gap-3 py-3">
-              <span className="shrink-0 font-calligraphy text-[13.5px] tracking-[2px] text-[#ded3bd]">日主</span>
+              <span className="shrink-0 font-calligraphy text-[14.5px] tracking-[2px] text-[#ded3bd]">日主</span>
               <span className="flex items-baseline gap-1.5">
                 <span className="gold-text font-calligraphy text-[18px] tracking-[2px]" style={GOLD_TEXT}>
                   {result.dayMaster}
@@ -255,14 +265,14 @@ export function Bazi() {
             </div>
             <div className="h-px bg-[rgba(233,201,124,.1)]" />
             <div className="flex items-center justify-between gap-4 py-3">
-              <span className="shrink-0 font-calligraphy text-[13.5px] tracking-[2px] text-[#ded3bd]">十神</span>
+              <span className="shrink-0 font-calligraphy text-[14.5px] tracking-[2px] text-[#ded3bd]">十神</span>
               <span className="text-right text-[12px] tracking-[1.5px] text-[#eadcb8]/90">
                 {result.shiShenGan.filter((s) => s !== '日主').join(' · ')}
               </span>
             </div>
             <div className="h-px bg-[rgba(233,201,124,.1)]" />
             <div className="flex items-center justify-between gap-3 py-3">
-              <span className="shrink-0 font-calligraphy text-[13.5px] tracking-[2px] text-[#ded3bd]">五行</span>
+              <span className="shrink-0 font-calligraphy text-[14.5px] tracking-[2px] text-[#ded3bd]">五行</span>
               <span className="flex flex-wrap justify-end gap-1.5">
                 {WX_ORDER.map((name) => (
                   <span
@@ -279,7 +289,7 @@ export function Bazi() {
             </div>
             <div className="h-px bg-[rgba(233,201,124,.1)]" />
             <div className="flex items-center justify-between gap-3 py-3">
-              <span className="font-calligraphy text-[13.5px] tracking-[2px] text-[#ded3bd]">生肖</span>
+              <span className="font-calligraphy text-[14.5px] tracking-[2px] text-[#ded3bd]">生肖</span>
               <span className="font-calligraphy text-[15px] tracking-[2px] text-[#eadcb8]">属{result.animal}</span>
             </div>
           </div>
@@ -314,26 +324,317 @@ function NumSelect({
   options: number[]
   onChange: (n: number) => void
 }) {
+  const opts = useMemo(() => options.map((o) => ({ v: o, label: String(o) })), [options])
+
   return (
-    <label className="min-w-0 flex-1 px-2 first:pl-0 last:pr-0">
+    <div className="min-w-0 flex-1 px-2 first:pl-0 last:pr-0">
       <span className="flex items-center justify-center gap-1.5 text-[11px] tracking-[2px] text-[#e3d7bd]/85">
         <span className="text-gold/80">{icon}</span>
         {label}
       </span>
-      <span className="relative mt-2 block h-[42px] rounded-[10px] border border-transparent bg-[rgba(6,10,20,.42)] transition-colors focus-within:border-[rgba(233,201,124,.55)] focus-within:shadow-[0_0_0_1px_rgba(233,201,124,.28)]">
-        <select
+      <GoldSelect
+        ariaLabel={ariaLabel}
+        value={value}
+        options={opts}
+        onChange={onChange}
+        align="center"
+        className="mt-2"
+        triggerClass="h-[42px] justify-center rounded-[10px] bg-[rgba(6,10,20,.42)] pl-2 pr-5 font-date text-[21px] tracking-[1px] text-[#f2e4c6]"
+      />
+    </div>
+  )
+}
+
+type GoldOption = { v: number; label: string }
+
+type MenuPos = {
+  left: number
+  width: number
+  maxHeight: number
+  top?: number
+  bottom?: number
+}
+
+/**
+ * 自绘下拉。原生 <option> 由系统绘制，深色页面里会变成白底浅字 + 蓝色高亮条；
+ * 这里用 portal 固定定位重做列表，既贴合描金风格，也不会被父级 overflow:hidden 裁掉。
+ */
+function GoldSelect({
+  ariaLabel,
+  value,
+  options,
+  onChange,
+  bordered = false,
+  className = '',
+  triggerClass,
+  chevronClass = 'right-1.5 h-3.5 w-3.5',
+  align = 'left',
+}: {
+  ariaLabel: string
+  value: number
+  options: GoldOption[]
+  onChange: (n: number) => void
+  bordered?: boolean
+  className?: string
+  triggerClass: string
+  chevronClass?: string
+  align?: 'left' | 'center'
+}) {
+  const [open, setOpen] = useState(false)
+  const [activeIdx, setActiveIdx] = useState(0)
+  const [pos, setPos] = useState<MenuPos | null>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const menuRef = useRef<HTMLDivElement>(null)
+  const typeBuf = useRef({ text: '', at: 0 })
+  const menuId = useId()
+  const reduceMotion = useReducedMotion()
+
+  const selectedIdx = Math.max(0, options.findIndex((o) => o.v === value))
+  const selected = options[selectedIdx]
+
+  // 以触发器为锚点计算弹层位置：下方放不下就翻到上方
+  const place = useCallback(() => {
+    const el = triggerRef.current
+    if (!el) return
+    const r = el.getBoundingClientRect()
+    const gap = 6
+    const margin = 10
+    const vw = window.innerWidth
+    const vh = window.innerHeight
+    const width = Math.min(Math.max(r.width, 112), vw - margin * 2)
+    const left = Math.min(Math.max(r.left, margin), vw - width - margin)
+    const spaceBelow = vh - r.bottom - gap - margin
+    const below = spaceBelow >= 160 || r.top < vh * 0.4
+
+    setPos({
+      left,
+      width,
+      maxHeight: Math.max(120, Math.min(300, below ? spaceBelow : r.top - gap - margin)),
+      ...(below ? { top: r.bottom + gap } : { bottom: vh - r.top + gap }),
+    })
+  }, [])
+
+  const openMenu = () => {
+    place()
+    setActiveIdx(selectedIdx)
+    setOpen(true)
+  }
+
+  // 打开后把当前选中项滚到列表中部
+  useLayoutEffect(() => {
+    if (!open) return
+    const menu = menuRef.current
+    const item = menu?.querySelector<HTMLElement>(`[data-idx="${selectedIdx}"]`)
+    if (menu && item) {
+      menu.scrollTop = Math.max(0, item.offsetTop - menu.clientHeight / 2 + item.offsetHeight / 2)
+    }
+  }, [open, selectedIdx])
+
+  // 点击外部关闭
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node
+      if (triggerRef.current?.contains(t) || menuRef.current?.contains(t)) return
+      setOpen(false)
+    }
+    document.addEventListener('pointerdown', onDown, true)
+    return () => document.removeEventListener('pointerdown', onDown, true)
+  }, [open])
+
+  // 页面滚动/窗口缩放时跟随锚点
+  useEffect(() => {
+    if (!open) return
+    const onScroll = (e: Event) => {
+      const menu = menuRef.current
+      if (menu && e.target instanceof Node && menu.contains(e.target)) return
+      place()
+    }
+    const onResize = () => place()
+    window.addEventListener('scroll', onScroll, true)
+    window.addEventListener('resize', onResize)
+    return () => {
+      window.removeEventListener('scroll', onScroll, true)
+      window.removeEventListener('resize', onResize)
+    }
+  }, [open, place])
+
+  const reveal = (idx: number) => {
+    const menu = menuRef.current
+    const item = menu?.querySelector<HTMLElement>(`[data-idx="${idx}"]`)
+    if (!menu || !item) return
+    const top = item.offsetTop
+    const bottom = top + item.offsetHeight
+    if (top < menu.scrollTop) menu.scrollTop = top
+    else if (bottom > menu.scrollTop + menu.clientHeight) menu.scrollTop = bottom - menu.clientHeight
+  }
+
+  const pick = (idx: number) => {
+    setActiveIdx(idx)
+    reveal(idx)
+  }
+
+  const move = (dir: number) => pick((activeIdx + dir + options.length) % options.length)
+
+  const commit = (idx: number) => {
+    const opt = options[idx]
+    if (opt && opt.v !== value) onChange(opt.v)
+    setOpen(false)
+    triggerRef.current?.focus({ preventScroll: true })
+  }
+
+  // 键入数字/文字快速定位（年份列表很长时有用）
+  const typeahead = (key: string) => {
+    const now = Date.now()
+    const text = now - typeBuf.current.at > 800 ? key : typeBuf.current.text + key
+    typeBuf.current = { text, at: now }
+    const hit = options.findIndex((o) => o.label.startsWith(text))
+    if (hit >= 0) pick(hit)
+  }
+
+  const onTriggerKeyDown = (e: ReactKeyboardEvent<HTMLButtonElement>) => {
+    if (!open) {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault()
+        openMenu()
+      }
+      return
+    }
+
+    switch (e.key) {
+      case 'Escape':
+        e.preventDefault()
+        setOpen(false)
+        break
+      case 'Tab':
+        setOpen(false)
+        break
+      case 'ArrowDown':
+        e.preventDefault()
+        move(1)
+        break
+      case 'ArrowUp':
+        e.preventDefault()
+        move(-1)
+        break
+      case 'PageDown':
+        e.preventDefault()
+        pick(Math.min(options.length - 1, activeIdx + 10))
+        break
+      case 'PageUp':
+        e.preventDefault()
+        pick(Math.max(0, activeIdx - 10))
+        break
+      case 'Home':
+        e.preventDefault()
+        pick(0)
+        break
+      case 'End':
+        e.preventDefault()
+        pick(options.length - 1)
+        break
+      case 'Enter':
+      case ' ':
+        e.preventDefault()
+        commit(activeIdx)
+        break
+      default:
+        if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) typeahead(e.key)
+    }
+  }
+
+  const menu = (
+    <AnimatePresence>
+      {open && pos && (
+        <motion.div
+          key="menu"
+          ref={menuRef}
+          id={menuId}
+          role="listbox"
           aria-label={ariaLabel}
-          value={value}
-          onChange={(e) => onChange(+e.target.value)}
-          className="h-full w-full appearance-none rounded-[10px] bg-transparent pr-5 text-center font-date text-[21px] tracking-[1px] text-[#f2e4c6] outline-none"
+          initial={reduceMotion ? false : { opacity: 0, y: pos.bottom == null ? -6 : 6, scale: 0.985 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: pos.bottom == null ? -6 : 6, scale: 0.985 }}
+          transition={{ duration: 0.16, ease: 'easeOut' }}
+          style={{
+            position: 'fixed',
+            left: pos.left,
+            width: pos.width,
+            maxHeight: pos.maxHeight,
+            top: pos.top,
+            bottom: pos.bottom,
+            transformOrigin: pos.bottom == null ? 'top center' : 'bottom center',
+          }}
+          className="gold-scroll z-[60] overflow-y-auto overscroll-contain rounded-[14px] border border-[rgba(233,201,124,.34)] bg-[radial-gradient(120%_90%_at_100%_0%,rgba(64,92,150,.22),transparent_62%),linear-gradient(165deg,rgba(21,30,50,.98),rgba(7,11,21,.99))] p-1.5 shadow-[0_26px_52px_-20px_rgba(0,0,0,.92),inset_0_1px_0_rgba(255,255,255,.06)] outline-none"
         >
-          {options.map((o) => (
-            <option key={o} value={o}>{o}</option>
-          ))}
-        </select>
-        <ChevronDown className="pointer-events-none absolute right-1.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gold/60" />
-      </span>
-    </label>
+          {options.map((o, i) => {
+            const isSel = o.v === value
+            const isActive = i === activeIdx
+            return (
+              <div
+                key={o.v}
+                id={`${menuId}-opt-${i}`}
+                data-idx={i}
+                role="option"
+                aria-selected={isSel}
+                onPointerEnter={() => setActiveIdx(i)}
+                onClick={() => commit(i)}
+                className={`relative flex cursor-pointer select-none items-center rounded-[9px] px-3 py-[9px] tracking-[1px] transition-colors ${
+                  align === 'center' ? 'justify-center font-date text-[17px]' : 'justify-start text-[14.5px]'
+                } ${
+                  isSel
+                    ? 'bg-[linear-gradient(90deg,rgba(233,201,124,.24),rgba(233,201,124,.08))] text-[#fbeecb]'
+                    : isActive
+                      ? 'bg-[rgba(233,201,124,.1)] text-[#f4e7cd]'
+                      : 'text-[#d8ceb9]'
+                }`}
+              >
+                {o.label}
+                {isSel && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute right-3 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rotate-45 bg-gold/80 shadow-[0_0_6px_rgba(233,201,124,.6)]"
+                  />
+                )}
+              </div>
+            )
+          })}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+
+  return (
+    <>
+      <button
+        ref={triggerRef}
+        type="button"
+        role="combobox"
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        aria-activedescendant={open ? `${menuId}-opt-${activeIdx}` : undefined}
+        onClick={() => (open ? setOpen(false) : openMenu())}
+        onKeyDown={onTriggerKeyDown}
+        className={`relative flex w-full items-center border outline-none transition-colors ${triggerClass} ${
+          open
+            ? 'border-[rgba(233,201,124,.62)] shadow-[0_0_0_1px_rgba(233,201,124,.3)]'
+            : bordered
+              ? 'border-[rgba(233,201,124,.28)] hover:border-[rgba(233,201,124,.44)] focus-visible:border-[rgba(233,201,124,.6)]'
+              : 'border-transparent hover:bg-[rgba(233,201,124,.05)] focus-visible:border-[rgba(233,201,124,.45)]'
+        } ${className}`}
+      >
+        <span className="min-w-0 truncate">{selected?.label ?? ''}</span>
+        <ChevronDown
+          className={`pointer-events-none absolute top-1/2 -translate-y-1/2 text-gold/65 transition-transform duration-200 ${chevronClass} ${
+            open ? 'rotate-180' : ''
+          }`}
+        />
+      </button>
+
+      {createPortal(menu, document.body)}
+    </>
   )
 }
 

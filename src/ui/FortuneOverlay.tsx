@@ -163,7 +163,7 @@ export function FortuneOverlay({ open, onClose }: { open: boolean; onClose: () =
                 <span className="h-px w-7 bg-[linear-gradient(to_left,transparent,rgba(233,201,124,.38))]" />
               </div>
 
-              <div className="mt-7 flex items-center justify-center gap-3">
+              <div className="mt-7 flex items-center justify-center gap-4">
                 <button onClick={() => setSeed((s) => s + 1)} className="fortune-btn fortune-btn-ghost">
                   再求一签
                 </button>

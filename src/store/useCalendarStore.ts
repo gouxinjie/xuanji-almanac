@@ -23,7 +23,8 @@ export const useCalendarStore = create<CalendarState>((set) => ({
   selectedTerm: null,
   uiReady: false,
   showTerms: true,
-  setDate: (d) => set({ currentDate: d }),
+  // 只关心「哪一天」：统一归零到当日零点，避免带时分导致「后 N 天」算错
+  setDate: (d) => set({ currentDate: new Date(d.getFullYear(), d.getMonth(), d.getDate()) }),
   shiftDate: (days) =>
     set((s) => {
       const d = new Date(s.currentDate)
