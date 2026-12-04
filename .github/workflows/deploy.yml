@@ -14,7 +14,6 @@ permissions:
 
 env:
   APP_DIR: /var/www/xuanji-almanac
-  SITE_PORT: 3900
   DOMAIN: xuanji.gouxinjie.com
   SSH_HOST: ${{ secrets.ECS_HOST || '47.101.33.206' }}
   SSH_USER: ${{ secrets.ECS_USER || 'root' }}
@@ -82,6 +81,5 @@ jobs:
 
       - name: 校验访问
         run: |
-          curl -sS -o /dev/null -w '首页 %{http_code}\n' "http://$DOMAIN:$SITE_PORT/" || echo "首页校验失败"
-          curl -sS -o /dev/null -w '子路由 /xiu %{http_code}\n' "http://$DOMAIN:$SITE_PORT/xiu" || echo "子路由校验失败"
-          curl -sS -o /dev/null -w '80 跳转 %{http_code} -> %{redirect_url}\n' "http://$DOMAIN/" || echo "80 跳转校验失败"
+          curl -sS -o /dev/null -w '首页 %{http_code}\n' "http://$DOMAIN/" || echo "首页校验失败"
+          curl -sS -o /dev/null -w '子路由 /xiu %{http_code}\n' "http://$DOMAIN/xiu" || echo "子路由校验失败"

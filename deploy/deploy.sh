@@ -8,7 +8,7 @@
 #
 # 可用环境变量覆盖默认值：
 #   SSH_TARGET=root@47.101.33.206  SSH_PORT=22
-#   APP_DIR=/var/www/xuanji-almanac  DOMAIN=xuanji.gouxinjie.com  SITE_PORT=3900
+#   APP_DIR=/var/www/xuanji-almanac  DOMAIN=xuanji.gouxinjie.com
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -17,7 +17,6 @@ SSH_TARGET="${SSH_TARGET:-root@47.101.33.206}"
 SSH_PORT="${SSH_PORT:-22}"
 APP_DIR="${APP_DIR:-/var/www/xuanji-almanac}"
 DOMAIN="${DOMAIN:-xuanji.gouxinjie.com}"
-SITE_PORT="${SITE_PORT:-3900}"
 NGINX_CONF="/etc/nginx/conf.d/server_xuanji-almanac.conf"
 
 ssh_cmd() {
@@ -49,8 +48,8 @@ fi
 echo "==> 使 nginx 配置生效"
 ssh_cmd "nginx -t && systemctl reload nginx"
 
-echo "==> 校验 http://$DOMAIN:$SITE_PORT/"
-curl -sS -o /dev/null -w '首页 %{http_code}\n' "http://$DOMAIN:$SITE_PORT/" || echo "首页校验失败，请检查 DNS 与安全组 3900"
-curl -sS -o /dev/null -w '子路由 /xiu %{http_code}\n' "http://$DOMAIN:$SITE_PORT/xiu" || echo "子路由校验失败，请检查 SPA 回退"
+echo "==> 校验 http://$DOMAIN/"
+curl -sS -o /dev/null -w '首页 %{http_code}\n' "http://$DOMAIN/" || echo "首页校验失败，请检查 DNS 与安全组 80"
+curl -sS -o /dev/null -w '子路由 /xiu %{http_code}\n' "http://$DOMAIN/xiu" || echo "子路由校验失败，请检查 SPA 回退"
 
-echo "发布完成：http://$DOMAIN:$SITE_PORT"
+echo "发布完成：http://$DOMAIN"
