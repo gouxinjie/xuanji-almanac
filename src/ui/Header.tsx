@@ -1,5 +1,6 @@
-import { Fragment, useState } from 'react'
+import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { motion, useReducedMotion } from 'framer-motion'
 import { useCalendarStore } from '../store/useCalendarStore'
 import { DatePicker } from './DatePicker'
 import { CalendarIcon, Emblem, Sparkle } from './icons'
@@ -23,6 +24,31 @@ export function Header() {
     return d
   })
   const loc = useLocation()
+  const reduceMotion = useReducedMotion()
+
+  // 导航高亮胶囊只保留一个常驻节点，按当前项实测位置滑动，避免切换时整块闪现
+  const navRef = useRef<HTMLElement>(null)
+  const linkRefs = useRef<(HTMLAnchorElement | null)[]>([])
+  const activeIndex = NAV.findIndex((n) =>
+    n.to === '/' ? loc.pathname === '/' : loc.pathname.startsWith(n.to),
+  )
+  const [pill, setPill] = useState<{ x: number; y: number; width: number; height: number } | null>(null)
+
+  useLayoutEffect(() => {
+    const nav = navRef.current
+    const link = linkRefs.current[activeIndex]
+    if (!nav || !link) return
+    const measure = () => {
+      const n = nav.getBoundingClientRect()
+      const a = link.getBoundingClientRect()
+      setPill({ x: a.left - n.left, y: a.top - n.top, width: a.width, height: a.height })
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(nav)
+    ro.observe(link)
+    return () => ro.disconnect()
+  }, [activeIndex])
 
   const isToday = date.getTime() === today.getTime()
   const dateLabel = isToday ? '今日' : `${date.getMonth() + 1}月${date.getDate()}日`
@@ -65,39 +91,54 @@ export function Header() {
 
       <DatePicker open={pickerOpen} onClose={() => setPickerOpen(false)} />
 
-      <nav className="flex items-center px-2 mt-3.5">
+      <nav ref={navRef} className="relative flex items-center px-2 mt-3.5">
+        {pill && (
+          <motion.span
+            aria-hidden
+            className="pointer-events-none absolute left-0 top-0 rounded-full"
+            initial={false}
+            animate={{ x: pill.x, y: pill.y, width: pill.width, height: pill.height }}
+            transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 36, mass: 0.7 }}
+            style={{
+              background: 'linear-gradient(180deg, #f6e2b0 0%, #d3ae66 100%)',
+              boxShadow: '0 4px 16px -6px rgba(233,201,124,.5), inset 0 1px 0 rgba(255,255,255,.45)',
+            }}
+          />
+        )}
         {NAV.map((n, i) => {
-          const active = n.to === '/' ? loc.pathname === '/' : loc.pathname.startsWith(n.to)
-          const prev = NAV[i - 1]
-          const prevActive = prev
-            ? prev.to === '/'
-              ? loc.pathname === '/'
-              : loc.pathname.startsWith(prev.to)
-            : false
-          // 激活胶囊两侧不画分隔线，避免被压住出现半截线
-          const showDivider = i > 0 && !active && !prevActive
+          const active = i === activeIndex
+          // 分隔线常驻占位、只淡出，避免切换时出现半截线或位置跳动
+          const showDivider = i > 0 && !active && i - 1 !== activeIndex
           return (
             <Fragment key={n.to}>
-              {showDivider && <span className="w-px h-3 bg-[rgba(233,201,124,.16)] shrink-0" />}
+              {i > 0 && (
+                <span
+                  aria-hidden
+                  className={`w-px h-3 shrink-0 bg-[rgba(233,201,124,.16)] transition-opacity duration-300 ${
+                    showDivider ? 'opacity-100' : 'opacity-0'
+                  }`}
+                />
+              )}
               <div className="flex-1 flex justify-center">
                 <Link
                   to={n.to}
-                  className={`flex items-center gap-1 shrink-0 transition-all ${
-                    active
-                      ? 'rounded-full px-3.5 py-[7px] text-[13px] tracking-[2px] text-[#171004] font-medium'
-                      : 'px-1 py-[7px] text-[13px] tracking-[2px] text-ink/72'
-                  }`}
-                  style={
-                    active
-                      ? {
-                          background: 'linear-gradient(180deg, #f6e2b0 0%, #d3ae66 100%)',
-                          boxShadow: '0 4px 16px -6px rgba(233,201,124,.5), inset 0 1px 0 rgba(255,255,255,.45)',
-                        }
-                      : undefined
-                  }
+                  ref={(el) => {
+                    linkRefs.current[i] = el
+                  }}
+                  aria-current={active ? 'page' : undefined}
+                  className="relative flex items-center shrink-0 rounded-full px-3.5 py-[7px] text-[13px] tracking-[2px]"
                 >
-                  {active && <Sparkle className="w-3 h-3" />}
-                  {n.label}
+                  <span
+                    className={`flex items-center gap-1 transition-colors duration-300 ease-out ${
+                      active ? 'text-[#171004] font-medium' : 'text-ink/72'
+                    }`}
+                  >
+                    {/* 星星常驻占位，只淡入淡出，文字不会横向抖动 */}
+                    <Sparkle
+                      className={`w-3 h-3 transition-opacity duration-300 ${active ? 'opacity-100' : 'opacity-0'}`}
+                    />
+                    {n.label}
+                  </span>
                 </Link>
               </div>
             </Fragment>
