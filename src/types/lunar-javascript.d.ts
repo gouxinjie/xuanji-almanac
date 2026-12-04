@@ -90,6 +90,20 @@ declare module 'lunar-javascript' {
     getJieQiList(): Solar[]
     getNextJieQi(): Solar | null
     getPrevJieQi(): Solar | null
+    /** 值日星宿，单字，如「角」 */
+    getXiu(): string
+    /** 星宿吉凶：吉 / 凶 */
+    getXiuLuck(): '吉' | '凶'
+    /** 星宿歌诀，七言八句 */
+    getXiuSong(): string
+    /** 星宿七曜，如「木」「金」 */
+    getZheng(): string
+    /** 星宿所属禽兽，如「蛟」「狼」 */
+    getAnimal(): string
+    /** 星宿所属方位：东 / 西 / 南 / 北 */
+    getGong(): '东' | '西' | '南' | '北'
+    /** 星宿所属四象：青龙 / 白虎 / 朱雀 / 玄武 */
+    getShou(): '青龙' | '白虎' | '朱雀' | '玄武'
     getEightChar(): EightChar
     toFullString(): string
     toString(): string

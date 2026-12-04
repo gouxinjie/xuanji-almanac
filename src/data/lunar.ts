@@ -96,6 +96,59 @@ function lunarDayCN(d: number): string {
   return '三十'
 }
 
+export interface XiuInfo {
+  /** 宿名，单字，如「角」 */
+  name: string
+  /** 七曜，如「木」 */
+  zheng: string
+  /** 禽兽，如「蛟」 */
+  animal: string
+  /** 方位 */
+  gong: '东' | '西' | '南' | '北'
+  /** 四象 */
+  shou: '青龙' | '白虎' | '朱雀' | '玄武'
+  /** 吉凶 */
+  luck: '吉' | '凶'
+  /** 七言八句宿歌，以「，」分隔 */
+  song: string
+}
+
+/** 某日值日星宿：宿名、七曜禽名、四象归属、吉凶与宿歌 */
+export function getXiuInfo(date: Date): XiuInfo {
+  const l = getLunar(date)
+  return {
+    name: l.getXiu(),
+    zheng: l.getZheng(),
+    animal: l.getAnimal(),
+    gong: l.getGong(),
+    shou: l.getShou(),
+    luck: l.getXiuLuck(),
+    song: l.getXiuSong(),
+  }
+}
+
+let allXiuCache: readonly XiuInfo[] | null = null
+
+/**
+ * 二十八宿全表：连续取 60 天按宿名去重，再旋转到「角」开头，
+ * 得到周天顺序（角亢氐房心尾箕斗牛女虚危室壁奎娄胃昴毕觜参井鬼柳星张翼轸）。
+ * 返回只读数组：缓存是模块级共享的，调用方不应改写。
+ */
+export function getAllXiu(): readonly XiuInfo[] {
+  if (allXiuCache) return allXiuCache
+  const uniq = new Map<string, XiuInfo>()
+  const start = new Date(2020, 0, 1)
+  for (let i = 0; i < 60 && uniq.size < 28; i++) {
+    const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i)
+    const info = getXiuInfo(d)
+    if (!uniq.has(info.name)) uniq.set(info.name, info)
+  }
+  const list = [...uniq.values()]
+  const at = list.findIndex((x) => x.name === '角')
+  allXiuCache = at > 0 ? [...list.slice(at), ...list.slice(0, at)] : list
+  return allXiuCache
+}
+
 export interface JieqiMoment {
   name: string
   time: Date

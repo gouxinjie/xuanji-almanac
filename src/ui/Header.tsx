@@ -5,8 +5,9 @@ import { CalendarIcon, Emblem, Sparkle } from './icons'
 
 const NAV = [
   { to: '/', label: '今日' },
-  { to: '/terms', label: '节气' },
   { to: '/auspicious', label: '择吉' },
+  { to: '/xiu', label: '星宿' },
+  { to: '/terms', label: '节气' },
   { to: '/bazi', label: '八字' },
 ]
 

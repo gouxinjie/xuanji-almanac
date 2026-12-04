@@ -5,6 +5,7 @@ import { SceneLoader } from './ui/SceneLoader'
 import { useCalendarStore } from './store/useCalendarStore'
 import { Header } from './ui/Header'
 import { Home } from './pages/Home'
+import { Xiu } from './pages/Xiu'
 import { Terms } from './pages/Terms'
 import { Auspicious } from './pages/Auspicious'
 import { Bazi } from './pages/Bazi'
@@ -58,6 +59,7 @@ function Shell() {
         <main className={`max-w-[440px] mx-auto ${isHome ? 'pointer-events-none' : ''}`}>
           <Routes>
             <Route path="/" element={<Home />} />
+            <Route path="/xiu" element={<Xiu />} />
             <Route path="/terms" element={<Terms />} />
             <Route path="/auspicious" element={<Auspicious />} />
             <Route path="/bazi" element={<Bazi />} />
