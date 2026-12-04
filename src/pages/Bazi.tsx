@@ -1,6 +1,7 @@
-import { useMemo, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { motion, useReducedMotion } from 'framer-motion'
 import { getBazi, type BaziResult } from '../data/lunar'
+import { CalendarIcon, ChevronDown, ClockIcon, MoonIcon, SunIcon } from '../ui/icons'
 
 const HOURS = [
   { label: '子时 (23-1)', v: 0 }, { label: '丑时 (1-3)', v: 2 },
@@ -11,138 +12,360 @@ const HOURS = [
   { label: '戌时 (19-21)', v: 20 }, { label: '亥时 (21-23)', v: 22 },
 ]
 
-const FIELD_CLS =
-  'w-full bg-[rgba(8,12,22,.7)] border border-[rgba(232,200,119,.14)] rounded-xl px-3 py-2.5 text-ink/90 text-sm text-center outline-none transition-colors focus:border-[rgba(232,200,119,.5)] appearance-none'
+const CUR_YEAR = new Date().getFullYear()
+const YEARS = Array.from({ length: CUR_YEAR - 1900 + 1 }, (_, i) => CUR_YEAR - i)
+const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
 
-function NumField({ label, value, step = 1, onChange }: {
-  label: string
-  value: number
-  step?: number
-  onChange: (n: number) => void
-}) {
-  return (
-    <label className="block">
-      <span className="block text-muted/55 text-[10px] tracking-[2px] mb-1.5 text-center">{label}</span>
-      <input
-        type="number"
-        step={step}
-        className={FIELD_CLS}
-        value={value}
-        onChange={(e) => onChange(+e.target.value)}
-      />
-    </label>
-  )
+const GOLD_TEXT: CSSProperties = {
+  backgroundImage: 'linear-gradient(180deg,#fbeecb 0%,#eccb82 46%,#c69a4d 100%)',
+  WebkitBackgroundClip: 'text',
+  backgroundClip: 'text',
+  color: 'transparent',
+  filter: 'drop-shadow(0 0 18px rgba(233,201,124,.28))',
 }
 
 export function Bazi() {
-  const today = new Date()
-  const [year, setYear] = useState(today.getFullYear() - 30)
+  const [year, setYear] = useState(CUR_YEAR - 30)
   const [month, setMonth] = useState(6)
   const [day, setDay] = useState(15)
   const [hour, setHour] = useState(10)
-  const [result, setResult] = useState<BaziResult | null>(null)
+  const [calcId, setCalcId] = useState(0)
+  const reduceMotion = useReducedMotion()
+  // 首屏直接按默认生辰排好盘，与设计稿一致；复用上面的默认值，避免两处魔法数字
+  const [result, setResult] = useState<BaziResult>(() =>
+    getBazi(new Date(year, month - 1, day, hour, 0, 0)),
+  )
+
+  const daysInMonth = new Date(year, month, 0).getDate()
+  const dayOptions = useMemo(
+    () => Array.from({ length: daysInMonth }, (_, i) => i + 1),
+    [daysInMonth],
+  )
+
+  const pickYear = (y: number) => {
+    setYear(y)
+    const max = new Date(y, month, 0).getDate()
+    if (day > max) setDay(max)
+  }
+  const pickMonth = (m: number) => {
+    setMonth(m)
+    const max = new Date(year, m, 0).getDate()
+    if (day > max) setDay(max)
+  }
 
   const doCalc = () => {
     setResult(getBazi(new Date(year, month - 1, day, hour, 0, 0)))
+    setCalcId((v) => v + 1)
   }
 
-  const pillars = useMemo(() => {
-    if (!result) return []
-    return [
+  const pillars = useMemo(
+    () => [
       { label: '年柱', gz: result.year, naYin: result.yearNaYin, wx: result.yearWuXing, shi: result.shiShenGan[0] },
       { label: '月柱', gz: result.month, naYin: result.monthNaYin, wx: result.monthWuXing, shi: result.shiShenGan[1] },
       { label: '日柱', gz: result.day, naYin: result.dayNaYin, wx: result.dayWuXing, shi: '日主' },
       { label: '时柱', gz: result.time, naYin: result.timeNaYin, wx: result.timeWuXing, shi: result.shiShenGan[3] },
-    ]
-  }, [result])
+    ],
+    [result],
+  )
+
+  // 年干甲丙戊庚壬为阳年，乙丁己辛癸为阴年
+  const yinYang = '甲丙戊庚壬'.includes(result.year[0]) ? '阳年' : '阴年'
 
   return (
     <div className="page-shell">
-      <div className="page-head">
-        <h1>八字排盘</h1>
+      <div className="page-head relative">
+        <h1 className="gold-text" style={GOLD_TEXT}>八字排盘</h1>
         <p>生辰四柱 · 五行纳音</p>
+        <RidgeLine className="pointer-events-none absolute bottom-1 right-0 h-6 w-[92px] text-[#8fa3c4]/30" />
       </div>
 
-      <div className="panel px-4 py-4 mb-6">
-        <div className="grid grid-cols-3 gap-2.5">
-          <NumField label="出生年" value={year} onChange={setYear} />
-          <NumField label="月" value={month} onChange={setMonth} />
-          <NumField label="日" value={day} onChange={setDay} />
+      {/* 生辰录入 */}
+      <section aria-label="生辰录入" className="select-panel relative mb-1 px-3.5 pb-5 pt-4">
+        <CloudBand className="pointer-events-none absolute -bottom-2 -left-3 h-[62px] w-[104px] text-gold/[0.12]" />
+        <CloudBand
+          flip
+          className="pointer-events-none absolute -bottom-2 -right-3 h-[62px] w-[104px] text-gold/[0.12]"
+        />
+        <Corners />
+
+        <div className="relative">
+          <div className="flex items-stretch divide-x divide-[rgba(233,201,124,.14)]">
+            <NumSelect
+              icon={<CalendarIcon className="h-3.5 w-3.5" />}
+              label="出生年"
+              ariaLabel="出生年"
+              value={year}
+              options={YEARS}
+              onChange={pickYear}
+            />
+            <NumSelect
+              icon={<MoonIcon className="h-3.5 w-3.5" />}
+              label="月"
+              ariaLabel="出生月"
+              value={month}
+              options={MONTHS}
+              onChange={pickMonth}
+            />
+            <NumSelect
+              icon={<SunIcon className="h-3.5 w-3.5" />}
+              label="日"
+              ariaLabel="出生日"
+              value={day}
+              options={dayOptions}
+              onChange={setDay}
+            />
+          </div>
+
+          <label className="mt-4 block">
+            <span className="flex items-center gap-1.5 text-[11.5px] tracking-[2px] text-[#e3d7bd]/85">
+              <ClockIcon className="h-3.5 w-3.5 text-gold/80" />
+              出生时辰
+            </span>
+            <span className="relative mt-2 block h-[46px] rounded-[13px] border border-[rgba(233,201,124,.28)] bg-[rgba(6,10,20,.5)] transition-colors focus-within:border-[rgba(233,201,124,.62)] focus-within:shadow-[0_0_0_1px_rgba(233,201,124,.3)]">
+              <select
+                value={hour}
+                onChange={(e) => setHour(+e.target.value)}
+                className="h-full w-full appearance-none rounded-[13px] bg-transparent px-3.5 text-[15px] tracking-[1px] text-[#f0e3c6] outline-none"
+              >
+                {HOURS.map((h) => (
+                  <option key={h.v} value={h.v}>{h.label}</option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gold/65" />
+            </span>
+          </label>
+
+          <button
+            type="button"
+            onClick={doCalc}
+            className="relative mx-auto mt-4 flex h-[52px] w-[58%] items-center justify-center gap-2 overflow-hidden rounded-full active:scale-[.992] transition-transform"
+            style={{
+              background: 'linear-gradient(180deg,#f8e6b6 0%,#e7c886 42%,#c9a257 100%)',
+              border: '1px solid rgba(255,240,205,.6)',
+              boxShadow:
+                '0 0 34px -6px rgba(233,201,124,.55), 0 12px 24px -18px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.6), inset 0 -10px 18px -12px rgba(90,60,10,.6)',
+            }}
+          >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-8 top-0 h-1/2 rounded-full bg-[linear-gradient(180deg,rgba(255,255,255,.32),transparent)]"
+            />
+            <TaijiMark className="relative h-6 w-6 text-[#241705]" />
+            <span className="relative font-calligraphy text-[22px] tracking-[7px] text-[#241705]">排盘</span>
+          </button>
+        </div>
+      </section>
+
+      <motion.div
+        key={calcId}
+        initial={reduceMotion ? false : { opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={reduceMotion ? { duration: 0 } : { duration: 0.4, ease: 'easeOut' }}
+      >
+        {/* 四柱标题 */}
+        <div className="mb-3 mt-6 flex items-center gap-2.5">
+          <span className="section-ornament" aria-hidden="true" />
+          <h2 className="font-calligraphy text-[20px] tracking-[2px] text-gold">四柱</h2>
+          <span className="text-[11px] tracking-[2px] text-muted/55">{yinYang}</span>
+          <span className="h-px flex-1 bg-[linear-gradient(to_right,rgba(233,201,124,.42),rgba(233,201,124,.1))]" />
+          <RidgeLine className="h-6 w-[70px] shrink-0 text-[#8fa3c4]/35" />
         </div>
 
-        <label className="block mt-3">
-          <span className="block text-muted/55 text-[10px] tracking-[2px] mb-1.5">出生时辰</span>
-          <select
-            className={`${FIELD_CLS} text-left`}
-            value={hour}
-            onChange={(e) => setHour(+e.target.value)}
-          >
-            {HOURS.map((h) => (
-              <option key={h.v} value={h.v} className="bg-[#0c1220]">{h.label}</option>
-            ))}
-          </select>
-        </label>
+        {/* 四柱 */}
+        <div className="grid grid-cols-4 gap-2.5">
+          {pillars.map((p) => (
+            <div key={p.label} className="pillar-card">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-1 top-1 h-3.5 w-3.5 rounded-tl-[7px] border-l border-t border-gold/45"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-1 right-1 h-3 w-3 rounded-br-[6px] border-b border-r border-gold/25"
+              />
 
-        <button
-          onClick={doCalc}
-          className="w-full mt-4 py-3 rounded-xl font-calligraphy text-[15px] tracking-[6px] text-[#1a1206] active:scale-[.985] transition-transform"
-          style={{
-            background: 'linear-gradient(160deg, #e9cb87 0%, #cbab63 100%)',
-            boxShadow: '0 10px 24px -16px rgba(232,200,119,.8), inset 0 1px 0 rgba(255,255,255,.32)',
-          }}
-        >
-          排盘
-        </button>
-      </div>
+              <span className="relative rounded-full border border-[rgba(233,201,124,.24)] bg-[rgba(233,201,124,.04)] px-3 py-[3px] text-[10px] tracking-[2px] text-[#cfc8b8]">
+                {p.label}
+              </span>
 
-      {result && (
-        <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}>
-          <div className="section-title">
-            <span>四柱</span>
-            <span className="text-muted/50 text-[10px] tracking-[1px] -ml-0.5">{result.animal}年</span>
-          </div>
-
-          {/* 四柱：竖排干支 */}
-          <div className="grid grid-cols-4 gap-2">
-            {pillars.map((p) => (
-              <div
-                key={p.label}
-                className={`panel px-1 py-3 text-center ${p.label === '日柱' ? 'border-[rgba(232,200,119,.36)]' : ''}`}
-              >
-                <div className="text-muted/50 text-[9px] tracking-[2px] mb-2">{p.label}</div>
-                <div className="font-calligraphy text-gold text-[26px] leading-[1.12] tracking-[2px] flex flex-col items-center">
-                  <span>{p.gz[0]}</span>
-                  <span>{p.gz[1]}</span>
-                </div>
-                <div className="mt-2.5 pt-2 border-t border-[rgba(232,200,119,.08)]">
-                  <div className="text-ink/60 text-[9px] tracking-[1px]">{p.wx}</div>
-                  <div className="text-muted/45 text-[8px] mt-1">{p.naYin}</div>
-                </div>
-                <div className="mt-2 text-[8px] px-1 py-0.5 rounded bg-[rgba(111,179,160,.1)] text-[#a9cec4] tracking-[1px] inline-block">
-                  {p.shi}
-                </div>
+              <div className="gold-text relative mt-2 font-calligraphy text-[35px] leading-[1.1] tracking-[2px]" style={GOLD_TEXT}>
+                <span className="block">{p.gz[0]}</span>
+                <span className="block">{p.gz[1]}</span>
               </div>
-            ))}
+
+              <span className="my-2 h-px w-full bg-[linear-gradient(to_right,transparent,rgba(233,201,124,.24),transparent)]" />
+
+              <span className="text-[11.5px] tracking-[1.5px] text-[#e2d7c1]">{p.wx}</span>
+              <span className="mt-0.5 text-[10px] tracking-[1px] text-muted/55">{p.naYin}</span>
+              <span className="mt-2 rounded-md border border-[rgba(127,212,193,.24)] bg-[rgba(48,92,88,.34)] px-[7px] py-[2px] text-[10px] tracking-[1px] text-[#b8d6cc]">
+                {p.shi}
+              </span>
+            </div>
+          ))}
+        </div>
+
+        {/* 纳音 */}
+        <section className="select-panel relative mt-5 overflow-hidden px-4 pb-2 pt-3.5">
+          <RidgeArt className="pointer-events-none absolute -right-1 top-0 h-[60px] w-[150px] select-none" />
+          <CloudBand className="pointer-events-none absolute -bottom-3 -left-4 h-[58px] w-[96px] text-gold/[0.09]" />
+          <Corners />
+
+          <div className="relative flex items-center gap-2">
+            <TaijiMark className="h-4 w-4 text-gold" />
+            <h2 className="font-calligraphy text-[17px] tracking-[2px] text-gold">纳音</h2>
+            <span className="h-px flex-1 bg-[linear-gradient(to_right,rgba(233,201,124,.34),rgba(233,201,124,.04))]" />
           </div>
 
-          <div className="panel mt-4 px-4 py-4">
-            <div className="flex items-center justify-between">
-              <span className="text-muted/55 text-[10px] tracking-[2px]">日主</span>
-              <span className="font-calligraphy text-gold text-xl tracking-[2px]">{result.dayMaster}</span>
+          <div className="relative">
+            <div className="flex items-center justify-between py-3">
+              <span className="font-calligraphy text-[13.5px] tracking-[2px] text-[#ded3bd]">日主</span>
+              <span className="gold-text font-calligraphy text-[20px] tracking-[2px]" style={GOLD_TEXT}>
+                {result.dayMaster}
+              </span>
             </div>
-            <div className="mt-3 pt-3 border-t border-[rgba(232,200,119,.08)] flex items-center justify-between">
-              <span className="text-muted/55 text-[10px] tracking-[2px] shrink-0">十神</span>
-              <span className="text-ink/70 text-[11px] tracking-[1px] text-right">
-                {result.shiShenGan.filter((_, i) => i !== 2).join(' · ')}
+            <div className="h-px bg-[rgba(233,201,124,.1)]" />
+            <div className="flex items-center justify-between gap-4 py-3">
+              <span className="shrink-0 font-calligraphy text-[13.5px] tracking-[2px] text-[#ded3bd]">十神</span>
+              <span className="text-right text-[12.5px] tracking-[1.5px] text-[#eadcb8]/90">
+                {result.shiShenGan.filter((s) => s !== '日主').join(' · ')}
               </span>
             </div>
           </div>
+        </section>
 
-          <div className="text-muted/40 text-[10px] leading-relaxed mt-6 text-center tracking-[1px]">
-            依传统历法规则排定 · 仅供民俗文化参考
-          </div>
-        </motion.div>
-      )}
+        <div className="text-muted/40 text-[10px] leading-relaxed mt-6 text-center tracking-[1px]">
+          依传统历法规则排定 · 仅供民俗文化参考
+        </div>
+      </motion.div>
+
+      <p className="sr-only" role="status">
+        已排盘：{result.year}年 {result.month}月 {result.day}日 {result.time}时，日主 {result.dayMaster}
+      </p>
     </div>
+  )
+}
+
+/* ── 录入控件 ────────────────────────────────────────────── */
+
+function NumSelect({
+  icon,
+  label,
+  ariaLabel,
+  value,
+  options,
+  onChange,
+}: {
+  icon: ReactNode
+  label: string
+  ariaLabel: string
+  value: number
+  options: number[]
+  onChange: (n: number) => void
+}) {
+  return (
+    <label className="min-w-0 flex-1 px-2 first:pl-0 last:pr-0">
+      <span className="flex items-center justify-center gap-1.5 text-[11px] tracking-[2px] text-[#e3d7bd]/85">
+        <span className="text-gold/80">{icon}</span>
+        {label}
+      </span>
+      <span className="relative mt-2 block h-[42px] rounded-[10px] border border-transparent bg-[rgba(6,10,20,.42)] transition-colors focus-within:border-[rgba(233,201,124,.55)] focus-within:shadow-[0_0_0_1px_rgba(233,201,124,.28)]">
+        <select
+          aria-label={ariaLabel}
+          value={value}
+          onChange={(e) => onChange(+e.target.value)}
+          className="h-full w-full appearance-none rounded-[10px] bg-transparent pr-5 text-center font-date text-[23px] tracking-[1px] text-[#f2e4c6] outline-none"
+        >
+          {options.map((o) => (
+            <option key={o} value={o}>{o}</option>
+          ))}
+        </select>
+        <ChevronDown className="pointer-events-none absolute right-1.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-gold/60" />
+      </span>
+    </label>
+  )
+}
+
+/* ── 装饰件 ──────────────────────────────────────────────── */
+
+function Corners() {
+  const cls = 'pointer-events-none absolute h-[18px] w-[18px] border-gold/40'
+  return (
+    <>
+      <span aria-hidden="true" className={`${cls} left-1.5 top-1.5 rounded-tl-[9px] border-l border-t`} />
+      <span aria-hidden="true" className={`${cls} right-1.5 top-1.5 rounded-tr-[9px] border-r border-t`} />
+      <span aria-hidden="true" className={`${cls} bottom-1.5 left-1.5 rounded-bl-[9px] border-b border-l`} />
+      <span aria-hidden="true" className={`${cls} bottom-1.5 right-1.5 rounded-br-[9px] border-r border-b`} />
+    </>
+  )
+}
+
+function TaijiMark({ className = '' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.2" aria-hidden="true">
+      <circle cx="12" cy="12" r="9.4" />
+      <path d="M12 2.6a4.7 4.7 0 0 1 0 9.4 4.7 4.7 0 0 0 0 9.4" />
+      <circle cx="12" cy="7.3" r="1.35" fill="currentColor" stroke="none" />
+      <circle cx="12" cy="16.7" r="1.35" />
+    </svg>
+  )
+}
+
+/** 横向祥云，铺在录盘面板底部 */
+function CloudBand({ className = '', flip = false }: { className?: string; flip?: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 120 40"
+      className={className}
+      style={flip ? { transform: 'scaleX(-1)' } : undefined}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 30c-3 0-5-2.2-5-5s2.2-5 5-5c.4-4 3.8-7 7.8-7 3.7 0 6.8 2.5 7.7 5.9 3.4-.7 6.8 1.7 6.8 5.2 0 3-2.5 5.5-5.5 5.5H6z" />
+      <path d="M40 31c-2.6 0-4.6-2-4.6-4.4s2-4.4 4.6-4.4c.4-3.5 3.3-6.1 6.8-6.1s6.3 2.6 6.7 6c3-.6 5.9 1.5 5.9 4.5 0 2.6-2.2 4.8-4.8 4.8H40z" opacity=".8" />
+      <path d="M12 37c14-4 28-4.6 42-2.2s26 1 38-3.4" strokeDasharray="2 5" opacity=".5" />
+    </svg>
+  )
+}
+
+/** 四柱标题右侧的远山线稿 */
+function RidgeLine({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 120 32"
+      className={className}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M2 30 22 12 32 22 46 6 60 24 72 16 86 28 102 10 118 30" />
+      <path d="M66 22c3-2 6-2 9 0 2-1.4 4.4-1.4 6.4 0" opacity=".6" />
+    </svg>
+  )
+}
+
+/** 纳音卡右上角的群山 */
+function RidgeArt({ className = '' }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 180 80"
+      className={className}
+      preserveAspectRatio="xMaxYMax meet"
+      style={{
+        WebkitMaskImage: 'linear-gradient(to bottom, #000 55%, transparent 100%)',
+        maskImage: 'linear-gradient(to bottom, #000 55%, transparent 100%)',
+      }}
+      aria-hidden="true"
+    >
+      <path d="M0 78 34 40 58 62 88 26 112 58 138 38 160 60 178 44V80H0z" fill="#22334f" opacity=".55" />
+      <path d="M40 78 78 46 102 66 130 44 152 66 178 54V80H40z" fill="#16233a" opacity=".85" />
+      <path d="M96 56c6-4 12-4 18-1 4-3 9-3 13 0" stroke="#8fa3c4" strokeOpacity=".28" fill="none" strokeWidth="1" />
+    </svg>
   )
 }

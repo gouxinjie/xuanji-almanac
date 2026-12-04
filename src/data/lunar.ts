@@ -186,6 +186,13 @@ export interface AuspiciousDay {
   ji: string[]
   score: number
   tianShen: string
+  /** 是否黄道日，用于卡片吉凶文案与配色 */
+  isHuangDao: boolean
+  dayGZ: string
+  monthGZ: string
+  solarM: number
+  solarD: number
+  week: string
 }
 
 const EVENT_KEYWORDS: Record<string, string[]> = {
@@ -213,7 +220,19 @@ export function findAuspiciousDays(
     const conflict = keywords.filter((k) => a.ji.some((y) => y.includes(k))).length
     if (hit === 0 || conflict > 0) continue
     const score = Math.min(100, 60 + hit * 10 + (a.isHuangDao ? 15 : 0) - conflict * 20)
-    results.push({ date: d, yi: a.yi, ji: a.ji, score, tianShen: a.tianShen })
+    results.push({
+      date: d,
+      yi: a.yi,
+      ji: a.ji,
+      score,
+      tianShen: a.tianShen,
+      isHuangDao: a.isHuangDao,
+      dayGZ: a.dayGZ,
+      monthGZ: a.monthGZ,
+      solarM: a.solarM,
+      solarD: a.solarD,
+      week: a.week,
+    })
   }
   return results.sort((a, b) => b.score - a.score).slice(0, limit)
 }

@@ -66,15 +66,50 @@ export function ChevronDown({ className = '' }: { className?: string }) {
   )
 }
 
+export function MoonIcon({ className = '' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
+      <path d="M20.6 14.8A8.8 8.8 0 0 1 9.2 3.4 8.8 8.8 0 1 0 20.6 14.8z" />
+    </svg>
+  )
+}
+
+export function SunIcon({ className = '' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      <circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none" />
+      <path d="M12 2.6v2.4M12 19v2.4M2.6 12H5M19 12h2.4M5.4 5.4l1.7 1.7M16.9 16.9l1.7 1.7M18.6 5.4l-1.7 1.7M7.1 16.9l-1.7 1.7" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+export function ClockIcon({ className = '' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.8" />
+      <path d="M12 7.2V12l3.2 2.2" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
+export function ChevronRight({ className = '' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8">
+      <path d="M9.5 6.5 15 12l-5.5 5.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 /* ── 宜忌术语小图标 ──────────────────────────────────────── */
 type IconDef = { d: string; dot?: boolean }
 
 const P: Record<string, IconDef> = {
-  祭祀: { d: 'M12 20.5V11M9 20.5h6M12 11c-1.9-.6-2.6-2.2-1.4-3.7C11.4 6.5 12 5.2 12 3.6c1.4 1.6 2.4 2.7 2 4.3-.3 1-.9 1.6-2 2' },
+  祭祀: { d: 'M12 3.4v6.2M9 5.8v3.8M15 5.8v3.8M6.4 11.6h11.2l-1 4.5a2.4 2.4 0 0 1-2.3 1.9H9.7a2.4 2.4 0 0 1-2.3-1.9zM8.6 18.2v2.5M15.4 18.2v2.5' },
   祈福: { d: 'M12 20.5V11M9 20.5h6M12 11c-1.9-.6-2.6-2.2-1.4-3.7C11.4 6.5 12 5.2 12 3.6c1.4 1.6 2.4 2.7 2 4.3-.3 1-.9 1.6-2 2' },
+  求子: { d: 'M12 20.5c-4.2-2.6-6.3-5.3-6.3-8.3 0-1.9 1.5-3.4 3.4-3.4 1.2 0 2.2.6 2.9 1.6.7-1 1.7-1.6 2.9-1.6 1.9 0 3.4 1.5 3.4 3.4 0 3-2.1 5.7-6.3 8.3z' },
   求嗣: { d: 'M12 7.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2zM8 21v-3.4a4 4 0 0 1 8 0V21' },
   沐浴: { d: 'M12 3.4s5 5.6 5 9a5 5 0 0 1-10 0c0-3.4 5-9 5-9z' },
-  出行: { d: 'M4.5 17h15M6 17v-4.6h12V17M8.2 12.4 9.8 8h4.4l1.6 4.4M8 20v-3M16 20v-3' },
+  出行: { d: 'M20.8 3.2 3.6 10c-.7.3-.6 1.3.1 1.5l5.6 1.6 1.6 5.6c.2.7 1.2.8 1.5.1L20.8 3.2zM11.2 12.1 20.8 3.2' },
   动土: { d: 'M12 3.2v7.4M9.4 10.6h5.2l-.7 5.2h-3.8zM4.5 20.5h15' },
   破土: { d: 'M12 3.2v7.4M9.4 10.6h5.2l-.7 5.2h-3.8zM4.5 20.5h15' },
   修造: { d: 'M14.5 3.5 20.5 9.5 9 21H3v-6z' },
@@ -86,6 +121,7 @@ const P: Record<string, IconDef> = {
   订盟: { d: 'M12 20.5c-4.3-3-6.5-5.6-6.5-8.4a3.6 3.6 0 0 1 6.5-2.1 3.6 3.6 0 0 1 6.5 2.1c0 2.8-2.2 5.4-6.5 8.4z' },
   入宅: { d: 'M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM9.5 21v-5.5h5V21' },
   移徙: { d: 'M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM9.5 21v-5.5h5V21' },
+  搬移: { d: 'M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-4.4v-5.2H9.4V21H5a1 1 0 0 1-1-1z' },
   安床: { d: 'M3 19v-8h18v8M3 11V7M7 11V8.6h5.5V11M3 16h18' },
   开光: { d: 'M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2M12 15.4a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8z' },
   理发: { d: 'M6.5 6.5 17.5 17.5M17.5 6.5 6.5 17.5M6 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4zM18 21a2 2 0 1 0 0-4 2 2 0 0 0 0 4z' },
