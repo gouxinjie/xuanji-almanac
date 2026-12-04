@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { SOLAR_TERMS, termByIndex, termOrdinal } from '../data/solarTerms'
-import { getJieqiState, getYearJieqi } from '../data/lunar'
+import { getJieqiState, getTermSpan } from '../data/lunar'
 import { useCalendarStore } from '../store/useCalendarStore'
 import { ClockIcon, SeasonArt, TermGlyph } from './glyphs'
 
@@ -33,30 +33,13 @@ export function JieqiPanel() {
   const currentIdx = jq.current.info?.index ?? 20
   const activeIdx = selectedTerm ?? currentIdx
   const info = SOLAR_TERMS[activeIdx]
-  const curTime = jq.current.time
-  const curNextName = jq.next.name
   const curNextIdx = jq.next.info?.index ?? currentIdx + 1
-  const curDays = jq.daysLeft
 
-  // 选中往期节气时，交节时间与倒计时跟随该节气本身
-  const detail = useMemo(() => {
-    if (activeIdx === currentIdx)
-      return { time: curTime, nextName: curNextName, nextIdx: curNextIdx, days: curDays }
-    const y = date.getFullYear()
-    const list = [...getYearJieqi(y - 1), ...getYearJieqi(y), ...getYearJieqi(y + 1)]
-    // 同一节气在三年区间里各出现一次，取离当前日期最近的一次
-    const hit = list
-      .filter((m) => m.info?.index === activeIdx)
-      .sort((a, b) => Math.abs(a.time.getTime() - date.getTime()) - Math.abs(b.time.getTime() - date.getTime()))[0]
-    const nxt = hit ? list[list.indexOf(hit) + 1] : undefined
-    if (!hit || !nxt) return { time: curTime, nextName: curNextName, nextIdx: curNextIdx, days: curDays }
-    return {
-      time: hit.time,
-      nextName: nxt.name,
-      nextIdx: nxt.info?.index ?? activeIdx + 1,
-      days: Math.max(0, Math.round((nxt.time.getTime() - hit.time.getTime()) / 86400000)),
-    }
-  }, [activeIdx, currentIdx, curTime, curNextName, curNextIdx, curDays, date])
+  // 与节气页共用同一套时段口径：交节时刻、下一节气、距下一节气天数或本节气总长
+  const span = useMemo(() => getTermSpan(date, activeIdx), [date, activeIdx])
+  const startTime = span?.start.time ?? jq.current.time
+  const nextName = span?.next.name ?? jq.next.name
+  const nextIdx = span?.next.info?.index ?? curNextIdx
 
   const upcoming = Array.from({ length: 6 }, (_, i) => termByIndex(currentIdx + 1 + i))
 
@@ -111,7 +94,7 @@ export function JieqiPanel() {
             >
               <ClockIcon className="w-3 h-3 text-ink/55" />
               <span className="text-[9.5px] tracking-[1px] text-ink/45">交节时刻</span>
-              {fmtTime(detail.time)}
+              {fmtTime(startTime)}
             </span>
           </div>
 
@@ -127,10 +110,20 @@ export function JieqiPanel() {
           </div>
 
           <div className="inline-flex items-center gap-1.5 mt-3 rounded-full border border-[rgba(127,212,193,.26)] bg-[rgba(127,212,193,.05)] px-3 py-[5px] text-[11.5px] tracking-[1px] text-[#9fd0bb]">
-            <TermGlyph index={detail.nextIdx} className="w-3.5 h-3.5 text-[#9fd0bb]" />
-            距 {detail.nextName}
-            <span className="font-calligraphy text-[14px] leading-none text-[#c7e5d6]">{detail.days}</span>
-            天
+            {span?.inTerm ? (
+              <>
+                <TermGlyph index={nextIdx} className="w-3.5 h-3.5 text-[#9fd0bb]" />
+                距 {nextName}
+                <span className="font-calligraphy text-[14px] leading-none text-[#c7e5d6]">{span.daysLeft}</span>
+                天
+              </>
+            ) : (
+              <>
+                本节气历时
+                <span className="font-calligraphy text-[14px] leading-none text-[#c7e5d6]">{span?.spanDays ?? '—'}</span>
+                天
+              </>
+            )}
           </div>
         </div>
       </div>

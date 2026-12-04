@@ -2,8 +2,8 @@ import { create } from 'zustand'
 
 interface CalendarState {
   currentDate: Date
+  /** 选中节气：首页节气面板、节气页与星盘共用，null 表示跟随当前日期 */
   selectedTerm: number | null
-  panelOpen: boolean
   /** 首屏 UI（求签匾额等）是否可以显示：星盘就绪、加载超时或加载失败都会置为 true */
   uiReady: boolean
   /** 星盘上是否显示二十四节气点 */
@@ -11,7 +11,6 @@ interface CalendarState {
   setDate: (d: Date) => void
   shiftDate: (days: number) => void
   selectTerm: (idx: number | null) => void
-  setPanelOpen: (v: boolean) => void
   setUiReady: (v: boolean) => void
   toggleTerms: () => void
 }
@@ -22,7 +21,6 @@ today.setHours(0, 0, 0, 0)
 export const useCalendarStore = create<CalendarState>((set) => ({
   currentDate: today,
   selectedTerm: null,
-  panelOpen: false,
   uiReady: false,
   showTerms: true,
   setDate: (d) => set({ currentDate: d }),
@@ -32,8 +30,7 @@ export const useCalendarStore = create<CalendarState>((set) => ({
       d.setDate(d.getDate() + days)
       return { currentDate: d }
     }),
-  selectTerm: (idx) => set({ selectedTerm: idx, panelOpen: idx !== null }),
-  setPanelOpen: (v) => set({ panelOpen: v }),
+  selectTerm: (idx) => set({ selectedTerm: idx }),
   setUiReady: (v) => set({ uiReady: v }),
   toggleTerms: () => set((s) => ({ showTerms: !s.showTerms })),
 }))

@@ -125,6 +125,26 @@ export function getYearJieqi(year: number): JieqiMoment[] {
   return list
 }
 
+const jqRangeCache = new Map<number, JieqiMoment[]>()
+
+/** 前后三年交节时刻合并去重后的时间轴：同一节气在相邻年份的历表里会重复出现 */
+export function getJieqiRange(year: number): JieqiMoment[] {
+  const cached = jqRangeCache.get(year)
+  if (cached) return cached
+  const uniq = new Map<string, JieqiMoment>()
+  for (const m of [...getYearJieqi(year - 1), ...getYearJieqi(year), ...getYearJieqi(year + 1)]) {
+    uniq.set(`${m.name}@${m.time.getTime()}`, m)
+  }
+  const list = [...uniq.values()].sort((a, b) => a.time.getTime() - b.time.getTime())
+  jqRangeCache.set(year, list)
+  return list
+}
+
+const MS_DAY = 86400000
+const atMidnight = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate())
+const dayDiff = (a: Date, b: Date) => Math.round((atMidnight(a).getTime() - atMidnight(b).getTime()) / MS_DAY)
+const fmtMonthDay = (d: Date) => `${d.getMonth() + 1}.${String(d.getDate()).padStart(2, '0')}`
+
 export interface JieqiState {
   current: JieqiMoment
   next: JieqiMoment
@@ -132,21 +152,76 @@ export interface JieqiState {
 }
 
 export function getJieqiState(date: Date): JieqiState {
-  const y = date.getFullYear()
-  const list = [...getYearJieqi(y - 1), ...getYearJieqi(y), ...getYearJieqi(y + 1)]
-    .sort((a, b) => a.time.getTime() - b.time.getTime())
+  const list = getJieqiRange(date.getFullYear())
   const t = date.getTime()
   let cur = list[0]
   for (const item of list) {
     if (item.time.getTime() <= t) cur = item
     else break
   }
-  const idx = list.indexOf(cur)
-  const next = list[idx + 1]
+  const next = list[list.indexOf(cur) + 1]
   return {
     current: cur,
     next,
-    daysLeft: Math.max(0, Math.round((next.time.getTime() - date.getTime()) / 86400000)),
+    daysLeft: Math.max(0, Math.round((next.time.getTime() - date.getTime()) / MS_DAY)),
+  }
+}
+
+export interface TermSpan {
+  /** 本节气离查看日期最近的一次交节时刻 */
+  start: JieqiMoment
+  /** 下一节气 */
+  next: JieqiMoment
+  /** 本节气总长（天） */
+  spanDays: number
+  /** 查看日期是否落在本节气内 */
+  inTerm: boolean
+  /** 距下一节气的天数，按查看日期算（不是节气长度） */
+  daysLeft: number
+  /** 当前所处之候（0–2），不在本节气内为 -1 */
+  activeHou: number
+  /** 三候各自的日期区间，右端为该候最后一天，区间之间不重叠 */
+  houRanges: [string, string, string]
+}
+
+/**
+ * 某个节气的时段信息：交节时刻、下一节气、三候区间与倒计时。
+ * 同一节气在三年时间轴上有三份，取离查看日期最近的一次，
+ * 这样跨年（如元旦看冬至）也能落到正确的年份上。
+ */
+export function getTermSpan(date: Date, index: number): TermSpan | null {
+  const list = getJieqiRange(date.getFullYear())
+  const hits = list.filter((m) => m.info?.index === index)
+  if (!hits.length) return null
+  const start = hits.reduce((best, m) =>
+    Math.abs(m.time.getTime() - date.getTime()) < Math.abs(best.time.getTime() - date.getTime()) ? m : best,
+  )
+  const next = list.find((m) => m.time.getTime() > start.time.getTime())
+  if (!next) return null
+
+  const span = next.time.getTime() - start.time.getTime()
+  const elapsed = date.getTime() - start.time.getTime()
+  const inTerm = elapsed >= 0 && elapsed < span
+  const startDay = atMidnight(start.time)
+  const dayOffset = dayDiff(date, start.time)
+  // 三候按交节日到末日整天三分，区间的日与高亮都走这一套口径，避免边界日重复
+  const totalDays = Math.max(1, dayDiff(next.time, start.time) + 1)
+  const houRanges = [0, 1, 2].map((i) => {
+    const from = Math.ceil((i * totalDays) / 3)
+    const to = Math.ceil(((i + 1) * totalDays) / 3) - 1
+    return `${fmtMonthDay(new Date(startDay.getFullYear(), startDay.getMonth(), startDay.getDate() + from))}–${fmtMonthDay(
+      new Date(startDay.getFullYear(), startDay.getMonth(), startDay.getDate() + to),
+    )}`
+  }) as [string, string, string]
+
+  return {
+    start,
+    next,
+    spanDays: Math.round(span / MS_DAY),
+    inTerm,
+    daysLeft: Math.max(0, Math.round((next.time.getTime() - date.getTime()) / MS_DAY)),
+    activeHou: inTerm ? Math.min(2, Math.floor((dayOffset * 3) / totalDays)) : -1,
+    houRanges,
   }
 }
 

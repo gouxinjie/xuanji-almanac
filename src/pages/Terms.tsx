@@ -1,9 +1,10 @@
 import { motion } from 'framer-motion'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { SOLAR_TERMS, termOrdinal } from '../data/solarTerms'
-import { getJieqiState, getYearJieqi } from '../data/lunar'
+import { getJieqiState, getTermSpan } from '../data/lunar'
 import { useCalendarStore } from '../store/useCalendarStore'
 import { AmbientBackdrop } from '../ui/AmbientBackdrop'
+import { SeasonArt } from '../ui/glyphs'
 
 const SEASONS = ['春', '夏', '秋', '冬'] as const
 type Season = (typeof SEASONS)[number]
@@ -15,29 +16,27 @@ const SEASON_DESC: Record<Season, string> = {
   冬: '万物收藏 · 阳气内守',
 }
 const HOU_LABEL = ['初候', '二候', '三候']
+/** 四季在传统顺序上的第一个节气，切季时落在季节的起点而不是数组首位 */
+const SEASON_OPENING: Record<Season, string> = { 春: '立春', 夏: '立夏', 秋: '立秋', 冬: '立冬' }
+/** 月建地支序：立春起寅月，每个节气半个月，两节气共一月 */
+const MONTH_ZHI = '寅卯辰巳午未申酉戌亥子丑'
+const monthZhi = (index: number) => MONTH_ZHI[((index - 2 + 24) % 24) >> 1]
+/** 交节时刻：11月22日 15:23 */
+const fmtMoment = (d: Date) => `${d.getMonth() + 1}月${d.getDate()}日 ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 
 export function Terms() {
   const date = useCalendarStore((s) => s.currentDate)
+  const selectedTerm = useCalendarStore((s) => s.selectedTerm)
+  const selectTerm = useCalendarStore((s) => s.selectTerm)
   // 跟随 store 里的查看日期（首页可切日期），不一定是"今天"
   const viewTerm = useMemo(() => getJieqiState(date).current.info?.index ?? 0, [date])
-  const [idx, setIdx] = useState<number>(viewTerm)
-  const [season, setSeason] = useState<Season>(SOLAR_TERMS[viewTerm].season)
+  // 选中态与首页节气面板共用，首页选过某个节气再进来能接着看
+  const idx = selectedTerm ?? viewTerm
   const term = SOLAR_TERMS[idx]
-
-  // 当前节气到下一个节气的间隔，用于详情右上角的「距 xx N 天」
-  const gap = useMemo(() => {
-    const y = date.getFullYear()
-    const list = [...getYearJieqi(y - 1), ...getYearJieqi(y), ...getYearJieqi(y + 1)].sort(
-      (a, b) => a.time.getTime() - b.time.getTime(),
-    )
-    // 同一个节气在跨年表里会出现多次，优先取 date 所在年份的那一次
-    const hits = list.filter((m) => m.info?.index === idx)
-    if (!hits.length) return null
-    const cur = hits.find((m) => m.time.getFullYear() === y) ?? hits[0]
-    const next = list.find((m) => m.time.getTime() > cur.time.getTime())
-    if (!next) return null
-    return { name: next.name, days: Math.round((next.time.getTime() - cur.time.getTime()) / 86400000) }
-  }, [idx, date])
+  // 四季条与六气格都跟着选中节气走，不必再单独存一份季节状态
+  const season = term.season
+  /** 交节时刻、下一节气、三候区间与倒计时，口径与首页节气面板一致 */
+  const detail = useMemo(() => getTermSpan(date, idx), [idx, date])
 
   return (
     <div className="page-shell">
@@ -75,9 +74,9 @@ export function Terms() {
               key={s}
               aria-pressed={on}
               onClick={() => {
-                setSeason(s)
-                const first = SOLAR_TERMS.find((t) => t.season === s)
-                if (first) setIdx(first.index)
+                // 切季落在该季起点节气上，跨界选中会同步给首页节气卡与星盘
+                const opening = SOLAR_TERMS.find((t) => t.name === SEASON_OPENING[s])
+                if (opening) selectTerm(opening.index)
               }}
               className={`relative flex-1 rounded-[13px] font-calligraphy text-[20px] tracking-[4px] transition-all duration-300 ${
                 on ? 'text-gold' : 'text-[#8d91a3]/80'
@@ -120,7 +119,7 @@ export function Terms() {
               key={t.name}
               aria-pressed={on}
               aria-label={`${t.name} ${t.pinyin}${now ? '（当前节气）' : ''}`}
-              onClick={() => setIdx(t.index)}
+              onClick={() => selectTerm(t.index)}
               className="relative flex h-[80px] flex-col items-center justify-center overflow-hidden rounded-[14px] transition-all duration-300"
               style={
                 on
@@ -154,36 +153,72 @@ export function Terms() {
         })}
       </div>
 
+      {/* 浏览往期节气时给一个回当前位置的快捷入口；高度固定，避免整页跳动 */}
+      <div className="mt-2.5 flex h-[26px] items-center justify-end">
+        {idx !== viewTerm && (
+          <button
+            type="button"
+            onClick={() => selectTerm(null)}
+            className="flex items-center gap-1.5 rounded-full border border-[rgba(233,201,124,.22)] bg-[rgba(233,201,124,.06)] px-3 py-1 text-[10.5px] tracking-[1.5px] text-gold/80 transition-colors active:bg-[rgba(233,201,124,.12)]"
+          >
+            <span aria-hidden="true" className="h-1 w-1 rounded-full bg-gold/70" />
+            回到当前节气 · {SOLAR_TERMS[viewTerm].name}
+          </button>
+        )}
+      </div>
+
       {/* 详情：切换时只做淡入上浮，不设退场动画，避免卡片离场瞬间整页跳动 */}
       <motion.div
         key={idx}
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.28, ease: 'easeOut' }}
-        className="relative mt-5 overflow-hidden rounded-[18px] border border-[rgba(150,170,210,.14)]"
+        className="relative mt-2.5 overflow-hidden rounded-[18px] border border-[rgba(150,170,210,.14)]"
         style={{ background: 'linear-gradient(165deg,rgba(20,31,52,.94),rgba(8,13,24,.97))' }}
       >
-        {/* 右上角氛围光 + 大满字 */}
+        {/* 右上角：季节花枝底纹 + 氛围光 + 大满字 */}
+        <div
+          className="pointer-events-none absolute -right-8 -top-10 h-44 w-[64%] opacity-40"
+          style={{
+            maskImage: 'linear-gradient(to bottom, rgba(0,0,0,.95), transparent 92%)',
+            WebkitMaskImage: 'linear-gradient(to bottom, rgba(0,0,0,.95), transparent 92%)',
+          }}
+          aria-hidden="true"
+        >
+          <SeasonArt season={term.season} className="h-full w-full" />
+        </div>
         <div
           className="pointer-events-none absolute -right-10 -top-16 h-56 w-56 rounded-full"
           style={{ background: `radial-gradient(circle,${term.color}2e,transparent 68%)` }}
         />
         <div
           className="pointer-events-none absolute -right-1 top-2 font-calligraphy text-[104px] leading-none select-none"
-          style={{ color: term.color, opacity: 0.1 }}
+          style={{ color: term.color, opacity: 0.09 }}
           aria-hidden="true"
         >
           {term.name.at(-1)}
         </div>
 
         <div className="relative px-5 pt-4">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5">
             <span className="rounded-full border border-[rgba(150,170,210,.22)] bg-[rgba(23,33,52,.85)] px-3 py-[5px] text-[10.5px] tracking-[1.5px] text-[#cfc8b8]">
               {term.season} · 第{termOrdinal(term.index)}个节气
             </span>
-            {gap && (
-              <span className="text-[10.5px] tracking-[1px] text-[#9aa0ad]">
-                距{gap.name} {gap.days}天
+            <span className="text-[10.5px] tracking-[1px] text-[#9aa0ad]">黄经 {term.degree}°</span>
+            <span className="text-[10.5px] tracking-[1px] text-[#8b8f9c]">斗柄指{monthZhi(term.index)}</span>
+            {detail && (
+              <span className="ml-auto whitespace-nowrap text-[10.5px] tracking-[1px] text-[#9fd0bb]">
+                {detail.inTerm ? (
+                  <>
+                    距{detail.next.name}
+                    <span className="mx-1 font-calligraphy text-[14px] leading-none text-[#c7e5d6]">
+                      {detail.daysLeft}
+                    </span>
+                    天
+                  </>
+                ) : (
+                  <>历时 {detail.spanDays} 天</>
+                )}
               </span>
             )}
           </div>
@@ -194,6 +229,16 @@ export function Terms() {
             </h2>
             <span className="text-[12.5px] tracking-[1px] text-[#8f94a3]">{term.pinyin}</span>
           </div>
+
+          {detail && (
+            <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10.5px] tracking-[.5px] text-ink/60">
+              <span>交节 {fmtMoment(detail.start.time)}</span>
+              <span className="text-ink/30">·</span>
+              <span>
+                下一节气 {detail.next.name} {fmtMoment(detail.next.time)}
+              </span>
+            </div>
+          )}
 
           <p className="mt-4 font-calligraphy text-[15px] leading-[1.95] tracking-[1px] text-ink/85">{term.desc}</p>
         </div>
@@ -207,15 +252,36 @@ export function Terms() {
             <span className="h-px flex-1 bg-[linear-gradient(to_right,rgba(111,179,160,.22),transparent)]" />
           </div>
           <div className="flex gap-2">
-            {term.hou.map((h, i) => (
-              <div
-                key={h}
-                className="flex-1 rounded-[12px] border border-[rgba(255,255,255,.055)] bg-[rgba(255,255,255,.035)] px-1 py-3 text-center"
-              >
-                <div className="text-[#d5cfc2]/70 text-[11.5px] mb-1.5">{HOU_LABEL[i]}</div>
-                <div className="font-calligraphy text-[#e8e1d3] text-[clamp(11px,3vw,13px)] leading-[1.7]">{h}</div>
-              </div>
-            ))}
+            {term.hou.map((h, i) => {
+              const active = detail?.activeHou === i
+              return (
+                <div
+                  key={h}
+                  className={`flex-1 rounded-[12px] border px-1 py-3 text-center transition-colors duration-300 ${
+                    active
+                      ? 'border-[rgba(127,212,193,.4)] bg-[rgba(127,212,193,.08)]'
+                      : 'border-[rgba(255,255,255,.055)] bg-[rgba(255,255,255,.035)]'
+                  }`}
+                >
+                  <div
+                    className={`mb-1.5 flex items-center justify-center gap-1 text-[11.5px] ${
+                      active ? 'text-jade/85' : 'text-[#d5cfc2]/70'
+                    }`}
+                  >
+                    {HOU_LABEL[i]}
+                    {active && (
+                      <span className="rounded-full bg-[rgba(127,212,193,.16)] px-1.5 py-px text-[9px] tracking-[1px] text-jade">
+                        今<span className="sr-only">（当前所处之候）</span>
+                      </span>
+                    )}
+                  </div>
+                  <div className="font-calligraphy text-[#e8e1d3] text-[clamp(11px,3vw,13px)] leading-[1.7]">{h}</div>
+                  {detail && (
+                    <div className="mt-1.5 text-[10px] tracking-[.5px] text-ink/55">{detail.houRanges[i]}</div>
+                  )}
+                </div>
+              )
+            })}
           </div>
         </div>
 
@@ -242,6 +308,23 @@ export function Terms() {
           ))}
         </div>
       </motion.div>
+
+      {/* 页末收束：节气歌，交代二十四节气的顺序与月内分布 */}
+      <div className="relative mt-7 pb-2 text-center">
+        <div className="mb-4 flex items-center justify-center gap-2.5">
+          <span className="h-px w-12 bg-[linear-gradient(to_right,transparent,rgba(233,201,124,.28))]" />
+          <Diamond className="h-1.5 w-1.5 text-gold/40" />
+          <span className="text-[11px] tracking-[3px] text-[#bdb6a6]">节气歌</span>
+          <Diamond className="h-1.5 w-1.5 text-gold/40" />
+          <span className="h-px w-12 bg-[linear-gradient(to_left,transparent,rgba(233,201,124,.28))]" />
+        </div>
+        <p className="font-calligraphy text-[13px] leading-[2.1] tracking-[2.5px] text-ink/65">
+          春雨惊春清谷天，夏满芒夏暑相连
+          <br />
+          秋处露秋寒霜降，冬雪雪冬小大寒
+        </p>
+        <p className="mt-3 text-[10px] tracking-[1.5px] text-ink/55">每月两节不变更 · 最多相差一两天</p>
+      </div>
     </div>
   )
 }
