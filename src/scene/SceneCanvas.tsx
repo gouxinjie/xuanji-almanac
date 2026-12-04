@@ -17,13 +17,13 @@ export function SceneCanvas() {
   const showTerms = useCalendarStore((s) => s.showTerms)
   const [visible, setVisible] = useState(!document.hidden)
   const [ready, setReady] = useState(false)
-  const setSceneReady = useCalendarStore((s) => s.setSceneReady)
+  const setUiReady = useCalendarStore((s) => s.setUiReady)
   const onCreated = useCallback(() => {
     requestAnimationFrame(() => {
       setReady(true)
-      setSceneReady(true)
+      setUiReady(true)
     })
-  }, [setSceneReady])
+  }, [setUiReady])
 
   useEffect(() => {
     const onVis = () => setVisible(!document.hidden)

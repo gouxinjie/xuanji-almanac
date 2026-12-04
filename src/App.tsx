@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { createLazy, LazyBoundary } from './ui/LazyBoundary'
 import { SceneLoader } from './ui/SceneLoader'
+import { useCalendarStore } from './store/useCalendarStore'
 import { Header } from './ui/Header'
 import { Home } from './pages/Home'
 import { Terms } from './pages/Terms'
@@ -16,6 +17,9 @@ function Shell() {
   const isHome = pathname === '/'
   // 只有首页挂载 3D；离开时延迟卸载，让淡出动画走完，避免切页硬闪
   const [sceneOn, setSceneOn] = useState(isHome)
+  const setUiReady = useCalendarStore((s) => s.setUiReady)
+  // 场景挂了也要放行，否则求签匾额会一直藏在 opacity:0 里
+  const onSceneError = useCallback(() => setUiReady(true), [setUiReady])
 
   useEffect(() => {
     if (isHome) {
@@ -26,6 +30,13 @@ function Shell() {
     return () => clearTimeout(t)
   }, [isHome])
 
+  // 星盘只是装饰：加载过慢时也按时放行 UI，不让求签匾额无限期隐藏
+  useEffect(() => {
+    if (!isHome) return
+    const t = setTimeout(() => setUiReady(true), 3000)
+    return () => clearTimeout(t)
+  }, [isHome, setUiReady])
+
   return (
     <>
       {sceneOn && (
@@ -34,7 +45,9 @@ function Shell() {
           style={{ opacity: isHome ? 1 : 0 }}
           aria-hidden="true"
         >
-          <LazyBoundary fallback={isHome ? <SceneLoader /> : <></>}>
+          {/* 夜空底衬：WebGL 不可用或画布合成失败时也不会露出白底 */}
+          <div className="scene-backdrop absolute inset-0" />
+          <LazyBoundary fallback={isHome ? <SceneLoader /> : <></>} onError={onSceneError}>
             <SceneCanvas />
           </LazyBoundary>
         </div>

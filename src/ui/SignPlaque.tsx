@@ -11,7 +11,7 @@ const INNER =
 /** 星盘下方的匾牌，点击求签 */
 export function SignPlaque() {
   const [open, setOpen] = useState(false)
-  const sceneReady = useCalendarStore((s) => s.sceneReady)
+  const uiReady = useCalendarStore((s) => s.uiReady)
 
   return (
     <>
@@ -19,9 +19,12 @@ export function SignPlaque() {
         onClick={() => setOpen(true)}
         className="relative block active:scale-[.97] transition-transform"
         initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: sceneReady ? 1 : 0, y: sceneReady ? 0 : 8 }}
-        transition={{ duration: 0.5, delay: sceneReady ? 0.15 : 0 }}
-        style={{ pointerEvents: sceneReady ? 'auto' : 'none' }}
+        animate={{ opacity: uiReady ? 1 : 0, y: uiReady ? 0 : 8 }}
+        transition={{ duration: 0.5, delay: uiReady ? 0.15 : 0 }}
+        style={{ pointerEvents: uiReady ? 'auto' : 'none' }}
+        // 未就绪时只是视觉隐藏，别让键盘/读屏聚焦到一个看不见的按钮
+        aria-hidden={!uiReady}
+        tabIndex={uiReady ? 0 : -1}
         aria-label="求签"
       >
         {/* 匾额两侧的金线：从盘沿引出，压住盘底的那一段弧 */}

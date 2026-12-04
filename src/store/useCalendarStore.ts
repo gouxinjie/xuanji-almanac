@@ -4,14 +4,15 @@ interface CalendarState {
   currentDate: Date
   selectedTerm: number | null
   panelOpen: boolean
-  sceneReady: boolean
+  /** 首屏 UI（求签匾额等）是否可以显示：星盘就绪、加载超时或加载失败都会置为 true */
+  uiReady: boolean
   /** 星盘上是否显示二十四节气点 */
   showTerms: boolean
   setDate: (d: Date) => void
   shiftDate: (days: number) => void
   selectTerm: (idx: number | null) => void
   setPanelOpen: (v: boolean) => void
-  setSceneReady: (v: boolean) => void
+  setUiReady: (v: boolean) => void
   toggleTerms: () => void
 }
 
@@ -22,7 +23,7 @@ export const useCalendarStore = create<CalendarState>((set) => ({
   currentDate: today,
   selectedTerm: null,
   panelOpen: false,
-  sceneReady: false,
+  uiReady: false,
   showTerms: true,
   setDate: (d) => set({ currentDate: d }),
   shiftDate: (days) =>
@@ -33,6 +34,6 @@ export const useCalendarStore = create<CalendarState>((set) => ({
     }),
   selectTerm: (idx) => set({ selectedTerm: idx, panelOpen: idx !== null }),
   setPanelOpen: (v) => set({ panelOpen: v }),
-  setSceneReady: (v) => set({ sceneReady: v }),
+  setUiReady: (v) => set({ uiReady: v }),
   toggleTerms: () => set((s) => ({ showTerms: !s.showTerms })),
 }))

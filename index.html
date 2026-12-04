@@ -2,6 +2,21 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
+    <meta name="color-scheme" content="dark" />
+    <style>
+      /* 首帧兜底：在外部样式表与 JS 到达之前，先把浏览器画布刷成夜色，避免刷新时白闪。
+         底色只写在 html 上——根元素背景会铺满整个画布；body 必须保持透明，
+         否则 index.css 里的星云渐变会被 body 的实色整层盖住。 */
+      :root {
+        --night: #060a16;
+        color-scheme: dark;
+        background-color: var(--night);
+      }
+      html,
+      body {
+        margin: 0;
+      }
+    </style>
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#070b16" />

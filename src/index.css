@@ -17,12 +17,26 @@
   --spacing: 0.25rem;
   color-scheme: dark;
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  background: var(--color-night);
   color: var(--color-ink);
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+
+  /* 星云底：上偏冷蓝紫，下沉入墨黑 */
+  --nebula:
+    radial-gradient(ellipse 120% 55% at 72% -6%, rgba(64, 92, 186, 0.3) 0%, transparent 62%),
+    radial-gradient(ellipse 85% 45% at 8% 6%, rgba(96, 62, 150, 0.18) 0%, transparent 58%);
+
+  /* 直接铺在根元素（会传播到整个浏览器画布），保证任何时刻背景都是深色。
+     不用 background-attachment: fixed，也不用 position: fixed 的伪元素：
+     这类「固定背景层」在移动端刷新/恢复首帧时常整层不绘制，露出浏览器默认白底，
+     就是刷新时那一闪的白。这里改成跟随内容滚动的静态渐变，首帧必定有底色。
+     body 保持透明，否则会把这一层渐变盖掉。 */
+  background-color: var(--color-night);
+  background-image: var(--nebula);
+  background-repeat: no-repeat;
+  background-size: 100% 120vh;
 }
 
 @layer base {
@@ -31,16 +45,15 @@
 
 html, body, #root { min-height: 100vh; }
 
-/* 星云底：上方偏冷蓝紫，下方沉入墨黑 */
 body {
   overflow-x: hidden;
   padding-bottom: env(safe-area-inset-bottom);
-  background:
-    radial-gradient(ellipse 120% 55% at 72% -6%, rgba(64, 92, 186, 0.3) 0%, transparent 62%),
-    radial-gradient(ellipse 85% 45% at 8% 6%, rgba(96, 62, 150, 0.18) 0%, transparent 58%),
-    radial-gradient(ellipse 100% 50% at 50% 108%, #0a1226 0%, transparent 68%),
-    var(--color-night);
-  background-attachment: fixed;
+}
+
+/* 星盘区域兜底底色：与页面顶部夜空一致，画布未就绪/被系统回收时不至于透出白底 */
+.scene-backdrop {
+  background-color: var(--color-night);
+  background-image: var(--nebula);
 }
 
 ::selection { background: rgba(233, 201, 124, 0.3); color: #fff; }
