@@ -64,21 +64,27 @@ function Ox({ className = '' }: GlyphProps) {
 function Tiger({ className = '' }: GlyphProps) {
   return (
     <Line className={className} strokeWidth={1.15}>
+      {/* 耳 */}
+      <circle cx="7.4" cy="7" r="2" fill="currentColor" fillOpacity=".16" />
+      <circle cx="16.6" cy="7" r="2" fill="currentColor" fillOpacity=".16" />
+      <path d="M7.7 5.4c-.4.5-.6 1-.6 1.6M16.3 5.4c.4.5.6 1 .6 1.6" opacity=".5" />
+      {/* 头 */}
       <path
-        d="M7.8 7.4C6.8 6 6.9 4.6 7.9 3.9c.9.5 1.6 1.4 1.9 2.5M16.2 7.4c1-1.4.9-2.8-.1-3.5-.9.5-1.6 1.4-1.9 2.5"
-        fill="currentColor"
-        fillOpacity=".12"
-      />
-      <path
-        d="M12 4.8c4.4 0 7.2 3.2 7.2 7.3 0 4.4-3.1 7.4-7.2 7.4s-7.2-3-7.2-7.4c0-4.1 2.8-7.3 7.2-7.3z"
+        d="M12 5.2c3.9 0 6.5 2.9 6.5 6.5 0 4-2.9 6.9-6.5 6.9s-6.5-2.9-6.5-6.9c0-3.6 2.6-6.5 6.5-6.5z"
         fill="currentColor"
         fillOpacity=".1"
       />
-      <path d="M9.5 6.8 8.8 9M14.5 6.8l.7 2.2M7.2 10.1l2.1.7M16.8 10.1l-2.1.7" />
-      <path d="M9.5 14.1c.7.7 1.5 1 2.5 1s1.8-.3 2.5-1" />
-      <path d="M12 15.1v1.5M12 16.6c-.7.3-1.4.3-2.1 0M12 16.6c.7.3 1.4.3 2.1 0" />
-      <circle cx="9.3" cy="11.7" r=".55" fill="currentColor" stroke="none" />
-      <circle cx="14.7" cy="11.7" r=".55" fill="currentColor" stroke="none" />
+      {/* 额上王字纹 */}
+      <path d="M10.2 8.1h3.6M10.6 9.7h2.8M12 8.1v2.6" />
+      {/* 颊纹 */}
+      <path d="M6.4 11.6c.8 0 1.5.2 2 .6M17.6 11.6c-.8 0-1.5.2-2 .6" opacity=".5" />
+      {/* 眼睛 */}
+      <path d="M9 12.4l1.6.3M15 12.4l-1.6.3" />
+      {/* 鼻与嘴 */}
+      <path d="M10.9 14.4h2.2L12 15.6z" fill="currentColor" fillOpacity=".35" />
+      <path d="M12 15.6c0 .6-.4 1.1-1.2 1.2M12 15.6c0 .6.4 1.1 1.2 1.2" />
+      {/* 胡须 */}
+      <path d="M4 12.9l1.8.5M4.2 15.3l1.7-.6M20 12.9l-1.8.5M19.8 15.3l-1.7-.6" opacity=".5" />
     </Line>
   )
 }
@@ -142,20 +148,33 @@ function Snake({ className = '' }: GlyphProps) {
 function Horse({ className = '' }: GlyphProps) {
   return (
     <Line className={className} strokeWidth={1.15}>
+      {/* 长脸 */}
       <path
-        d="M9.3 6.8 9.7 3.6l2.1 2.4M14.7 6.8l-.4-3.2-2.1 2.4"
-        fill="currentColor"
-        fillOpacity=".14"
-      />
-      <path
-        d="M8.6 8.8c0-1.4.3-2.4.8-3.2 1 .4 1.9.6 2.6.6s1.6-.2 2.6-.6c.5.8.8 1.8.8 3.2v4.2c0 1.3-.5 2.4-1.4 3.2l-.9 4.1h-2.2l-.9-4.1c-.9-.8-1.4-1.9-1.4-3.2z"
+        d="M9 7c0-.4 1.2-.8 3-.8s3 .4 3 .8c0 2 .2 3.4.4 4.6.3 2-.1 3.8-1 5.2-.6 1-1.4 1.6-2.4 1.6s-1.8-.6-2.4-1.6c-.9-1.4-1.3-3.2-1-5.2C8.8 10.4 9 9 9 7z"
         fill="currentColor"
         fillOpacity=".1"
       />
-      <path d="M8.7 8.6c-1 .5-1.8 1.2-2.2 2.2M15.3 8.6c1 .5 1.8 1.2 2.2 2.2" opacity=".6" />
-      <circle cx="9.9" cy="11.8" r=".55" fill="currentColor" stroke="none" />
-      <circle cx="14.1" cy="11.8" r=".55" fill="currentColor" stroke="none" />
-      <path d="M12 13v3M10.9 17.9h2.2M10.5 19.8h3" opacity=".75" />
+      {/* 立耳 */}
+      <path d="M9.6 7.6 9.4 3.4 11.6 6.6M14.4 7.6 14.6 3.4 12.4 6.6" fill="currentColor" fillOpacity=".14" />
+      {/* 额前鬃毛 */}
+      <path
+        d="M12 4.4c1.2 0 2.1.9 2.3 2.1-.8-.4-1.5-.6-2.3-.6s-1.5.2-2.3.6c.2-1.2 1.1-2.1 2.3-2.1z"
+        fill="currentColor"
+        fillOpacity=".16"
+      />
+      {/* 两侧鬃毛 */}
+      <path
+        d="M8.9 8.6c-1 1-1.6 2.3-1.7 3.8M8.7 11.6c-.8.9-1.3 2-1.4 3.2M15.1 8.6c1 1 1.6 2.3 1.7 3.8M15.3 11.6c.8.9 1.3 2 1.4 3.2"
+        opacity=".55"
+      />
+      {/* 眉与眼 */}
+      <path d="M8.9 10.4c.7-.3 1.4-.3 2 0M15.1 10.4c-.7-.3-1.4-.3-2 0" opacity=".7" />
+      <circle cx="9.9" cy="11" r=".5" fill="currentColor" stroke="none" />
+      <circle cx="14.1" cy="11" r=".5" fill="currentColor" stroke="none" />
+      {/* 鼻孔与口 */}
+      <circle cx="11.2" cy="16.4" r=".4" fill="currentColor" stroke="none" />
+      <circle cx="12.8" cy="16.4" r=".4" fill="currentColor" stroke="none" />
+      <path d="M12 17.4v.8" opacity=".8" />
     </Line>
   )
 }

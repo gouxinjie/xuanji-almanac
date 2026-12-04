@@ -8,7 +8,6 @@ const NAV = [
   { to: '/terms', label: '节气' },
   { to: '/auspicious', label: '择吉' },
   { to: '/bazi', label: '八字' },
-  { to: '/details', label: '详览' },
 ]
 
 export function Header() {

@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { findAuspiciousDays, type AuspiciousDay } from '../data/lunar'
 import { useCalendarStore } from '../store/useCalendarStore'
+import { DayDetail } from '../ui/DayDetail'
 import { CalendarIcon, ChevronRight, Sparkle, TermIcon } from '../ui/icons'
 import { CloudMotif, GoldTitle, HeroArt } from '../ui/ornaments'
 import { AmbientBackdrop } from '../ui/AmbientBackdrop'
@@ -16,8 +16,24 @@ export function Auspicious() {
   const [windowDays, setWindowDays] = useState(60)
   const [showAll, setShowAll] = useState(false)
   const [today, setToday] = useState(() => new Date())
+  /** 是否正在看某一天的详览：在页内切换，不另开路由 */
+  const [detailOpen, setDetailOpen] = useState(false)
   const setDate = useCalendarStore((s) => s.setDate)
-  const navigate = useNavigate()
+  const currentDate = useCalendarStore((s) => s.currentDate)
+  /** 进详览前的列表滚动位置，返回时复原 */
+  const listScroll = useRef(0)
+
+  const openDetail = (d: Date) => {
+    listScroll.current = window.scrollY
+    setDate(new Date(d))
+    setDetailOpen(true)
+  }
+
+  // 进详览回到顶部，返回列表时落回原处
+  useLayoutEffect(() => {
+    if (detailOpen) window.scrollTo({ top: 0 })
+    else if (listScroll.current > 0) window.scrollTo({ top: listScroll.current })
+  }, [detailOpen])
 
   // 页面可能长时间挂着，跨天后同步一次基准日期
   useEffect(() => {
@@ -48,6 +64,8 @@ export function Auspicious() {
     setEvent(e)
     setShowAll(false)
   }
+
+  if (detailOpen) return <DayDetail date={currentDate} onBack={() => setDetailOpen(false)} />
 
   return (
     <div className="page-shell">
@@ -188,10 +206,7 @@ export function Auspicious() {
               key={day.date.toISOString()}
               day={day}
               index={i}
-              onOpen={() => {
-                setDate(new Date(day.date))
-                navigate('/details')
-              }}
+              onOpen={() => openDetail(day.date)}
             />
           ))}
         </div>
@@ -272,7 +287,7 @@ function DayCard({ day, index, onOpen }: { day: AuspiciousDay; index: number; on
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`${day.solarM}月${day.solarD}日 周${day.week} ${day.dayGZ}日，吉度 ${day.score}，宜 ${day.yi.slice(0, 6).join('、')}`}
+      aria-label={`${day.solarM}月${day.solarD}日 周${day.week} ${day.dayGZ}日，吉度 ${day.score}，宜 ${day.yi.slice(0, 6).join('、')}，查看当日详览`}
       className="day-card animate-fade-up"
       style={{ animationDelay: `${Math.min(index, 8) * 40}ms` }}
     >

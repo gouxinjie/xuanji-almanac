@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { createLazy, LazyBoundary } from './ui/LazyBoundary'
 import { SceneLoader } from './ui/SceneLoader'
 import { useCalendarStore } from './store/useCalendarStore'
@@ -8,7 +8,6 @@ import { Home } from './pages/Home'
 import { Terms } from './pages/Terms'
 import { Auspicious } from './pages/Auspicious'
 import { Bazi } from './pages/Bazi'
-import { Details } from './pages/Details'
 
 const SceneCanvas = createLazy(() => import('./scene/SceneCanvas').then((m) => ({ default: m.SceneCanvas })))
 
@@ -62,7 +61,8 @@ function Shell() {
             <Route path="/terms" element={<Terms />} />
             <Route path="/auspicious" element={<Auspicious />} />
             <Route path="/bazi" element={<Bazi />} />
-            <Route path="/details" element={<Details />} />
+            {/* 详览已并入择吉页，旧链接回到择吉 */}
+            <Route path="/details" element={<Navigate to="/auspicious" replace />} />
           </Routes>
         </main>
       </div>

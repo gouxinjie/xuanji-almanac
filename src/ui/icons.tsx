@@ -100,6 +100,14 @@ export function ChevronRight({ className = '' }: { className?: string }) {
   )
 }
 
+export function ChevronLeft({ className = '' }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.8">
+      <path d="M14.5 6.5 9 12l5.5 5.5" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 /* ── 宜忌术语小图标 ──────────────────────────────────────── */
 type IconDef = { d: string; dot?: boolean }
 

@@ -1,12 +1,14 @@
 import { useMemo, type ReactNode } from 'react'
 import { getDayAlmanac } from '../data/lunar'
-import { useCalendarStore } from '../store/useCalendarStore'
-import { CalendarIcon } from '../ui/icons'
-import { CloudMotif, GoldTitle, HeroArt, RingArrow } from '../ui/ornaments'
-import { AmbientBackdrop } from '../ui/AmbientBackdrop'
+import { CalendarIcon, ChevronLeft } from './icons'
+import { CloudMotif, GoldTitle, HeroArt, RingArrow } from './ornaments'
+import { AmbientBackdrop } from './AmbientBackdrop'
 
-export function Details() {
-  const date = useCalendarStore((s) => s.currentDate)
+/**
+ * 某一日的黄历详览，内嵌在择吉页中展示。
+ * onBack 交还给吉日列表，日期由调用方传入（跟随全局当前日期）。
+ */
+export function DayDetail({ date, onBack }: { date: Date; onBack: () => void }) {
   const a = useMemo(() => getDayAlmanac(date), [date])
 
   const element = a.naYin.slice(-1)
@@ -29,7 +31,16 @@ export function Details() {
       </div>
 
       <div className="relative">
-        <section className="relative mb-5 pt-2">
+        <button
+          type="button"
+          onClick={onBack}
+          className="mb-3 inline-flex items-center gap-1 rounded-full border border-[rgba(233,201,124,.28)] bg-[rgba(10,16,29,.62)] py-[6px] pl-2 pr-3 text-[11px] tracking-[2px] text-gold/85 transition-colors active:bg-[rgba(233,201,124,.12)]"
+        >
+          <ChevronLeft className="h-3.5 w-3.5 text-gold/70" />
+          返回吉日
+        </button>
+
+        <section className="relative mb-5">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-8 -top-7 z-0 h-[148px] w-[252px] select-none"
