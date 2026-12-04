@@ -1,6 +1,6 @@
 import { Fragment, useLayoutEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { motion, useReducedMotion } from 'framer-motion'
+import { animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion'
 import { useCalendarStore } from '../store/useCalendarStore'
 import { DatePicker } from './DatePicker'
 import { CalendarIcon, Emblem, Sparkle } from './icons'
@@ -12,6 +12,9 @@ const NAV = [
   { to: '/terms', label: '节气' },
   { to: '/bazi', label: '八字' },
 ]
+
+// 胶囊滑动的弹簧手感：想要更绵软就调小 stiffness / 调大 mass，想要更利落则反之
+const PILL_SPRING = { type: 'spring', stiffness: 130, damping: 20, mass: 1 } as const
 
 export function Header() {
   const date = useCalendarStore((s) => s.currentDate)
@@ -26,29 +29,85 @@ export function Header() {
   const loc = useLocation()
   const reduceMotion = useReducedMotion()
 
-  // 导航高亮胶囊只保留一个常驻节点，按当前项实测位置滑动，避免切换时整块闪现
+  // 高亮层由一个金色胶囊和其内部的暗色文字副本组成：文字反向位移抵消胶囊位移，
+  // 于是文字始终停在原位，只有被胶囊覆盖的部分才显暗色——切换时颜色随边缘扫过，而不是整块跳变
   const navRef = useRef<HTMLElement>(null)
   const linkRefs = useRef<(HTMLAnchorElement | null)[]>([])
   const activeIndex = NAV.findIndex((n) =>
     n.to === '/' ? loc.pathname === '/' : loc.pathname.startsWith(n.to),
   )
-  const [pill, setPill] = useState<{ x: number; y: number; width: number; height: number } | null>(null)
+
+  const pillX = useMotionValue(0)
+  const pillY = useMotionValue(0)
+  const pillW = useMotionValue(0)
+  const pillH = useMotionValue(0)
+  const inkLeft = useMotionValue(0)
+  const inkWidth = useMotionValue(0)
+  const inkX = useTransform(() => inkLeft.get() - pillX.get())
+  const [measured, setMeasured] = useState(false)
+  const measuredOnce = useRef(false)
 
   useLayoutEffect(() => {
     const nav = navRef.current
     const link = linkRefs.current[activeIndex]
     if (!nav || !link) return
-    const measure = () => {
-      const n = nav.getBoundingClientRect()
-      const a = link.getBoundingClientRect()
-      setPill({ x: a.left - n.left, y: a.top - n.top, width: a.width, height: a.height })
+    const spring = reduceMotion ? { duration: 0 } : PILL_SPRING
+    const animations: { stop: () => void }[] = []
+    let lastKey = ''
+
+    const apply = (snap: boolean) => {
+      const navBox = nav.getBoundingClientRect()
+      const linkBox = link.getBoundingClientRect()
+      const cs = getComputedStyle(nav)
+      const padLeft = Number.parseFloat(cs.paddingLeft) || 0
+      const padRight = Number.parseFloat(cs.paddingRight) || 0
+      inkLeft.set(padLeft)
+      inkWidth.set(nav.clientWidth - padLeft - padRight)
+
+      const g = {
+        x: linkBox.left - navBox.left,
+        y: linkBox.top - navBox.top,
+        w: linkBox.width,
+        h: linkBox.height,
+      }
+      const key = `${g.x}|${g.y}|${g.w}|${g.h}`
+      // ResizeObserver 首帧回调会带着同样的几何再触发一次，此时不能打断正在跑的补间
+      if (!measuredOnce.current) {
+        measuredOnce.current = true
+        lastKey = key
+        pillX.set(g.x)
+        pillY.set(g.y)
+        pillW.set(g.w)
+        pillH.set(g.h)
+        setMeasured(true)
+        return
+      }
+      if (key === lastKey) return
+      lastKey = key
+      if (snap) {
+        pillX.set(g.x)
+        pillY.set(g.y)
+        pillW.set(g.w)
+        pillH.set(g.h)
+        return
+      }
+      animations.push(
+        animate(pillX, g.x, spring),
+        animate(pillY, g.y, spring),
+        animate(pillW, g.w, spring),
+        animate(pillH, g.h, spring),
+      )
     }
-    measure()
-    const ro = new ResizeObserver(measure)
+
+    apply(false)
+    const ro = new ResizeObserver(() => apply(true))
     ro.observe(nav)
     ro.observe(link)
-    return () => ro.disconnect()
-  }, [activeIndex])
+    return () => {
+      ro.disconnect()
+      animations.forEach((a) => a.stop())
+    }
+  }, [activeIndex, reduceMotion, pillX, pillY, pillW, pillH, inkLeft, inkWidth])
 
   const isToday = date.getTime() === today.getTime()
   const dateLabel = isToday ? '今日' : `${date.getMonth() + 1}月${date.getDate()}日`
@@ -92,19 +151,43 @@ export function Header() {
       <DatePicker open={pickerOpen} onClose={() => setPickerOpen(false)} />
 
       <nav ref={navRef} className="relative flex items-center px-2 mt-3.5">
-        {pill && (
+        {measured && (
           <motion.span
             aria-hidden
-            className="pointer-events-none absolute left-0 top-0 rounded-full"
-            initial={false}
-            animate={{ x: pill.x, y: pill.y, width: pill.width, height: pill.height }}
-            transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 36, mass: 0.7 }}
+            className="pointer-events-none absolute left-0 top-0 overflow-hidden rounded-full"
             style={{
+              x: pillX,
+              y: pillY,
+              width: pillW,
+              height: pillH,
               background: 'linear-gradient(180deg, #f6e2b0 0%, #d3ae66 100%)',
               boxShadow: '0 4px 16px -6px rgba(233,201,124,.5), inset 0 1px 0 rgba(255,255,255,.45)',
             }}
-          />
+          >
+            <motion.span
+              className="absolute left-0 top-0 flex items-center"
+              style={{ x: inkX, width: inkWidth, height: pillH }}
+            >
+              {NAV.map((n, i) => {
+                const active = i === activeIndex
+                return (
+                  <Fragment key={n.to}>
+                    {i > 0 && <span className="w-px h-3 shrink-0" />}
+                    <div className="flex-1 flex justify-center">
+                      <span className="flex items-center shrink-0 rounded-full px-3.5 py-[7px] text-[13px] tracking-[2px] text-[#171004]">
+                        <span className={`flex items-center gap-1 ${active ? 'font-medium' : ''}`}>
+                          <Sparkle className="w-3 h-3" />
+                          {n.label}
+                        </span>
+                      </span>
+                    </div>
+                  </Fragment>
+                )
+              })}
+            </motion.span>
+          </motion.span>
         )}
+
         {NAV.map((n, i) => {
           const active = i === activeIndex
           // 分隔线常驻占位、只淡出，避免切换时出现半截线或位置跳动
@@ -126,17 +209,11 @@ export function Header() {
                     linkRefs.current[i] = el
                   }}
                   aria-current={active ? 'page' : undefined}
-                  className="relative flex items-center shrink-0 rounded-full px-3.5 py-[7px] text-[13px] tracking-[2px]"
+                  className="flex items-center shrink-0 rounded-full px-3.5 py-[7px] text-[13px] tracking-[2px]"
                 >
-                  <span
-                    className={`flex items-center gap-1 transition-colors duration-300 ease-out ${
-                      active ? 'text-[#171004] font-medium' : 'text-ink/72'
-                    }`}
-                  >
-                    {/* 星星常驻占位，只淡入淡出，文字不会横向抖动 */}
-                    <Sparkle
-                      className={`w-3 h-3 transition-opacity duration-300 ${active ? 'opacity-100' : 'opacity-0'}`}
-                    />
+                  {/* 亮色底层：被胶囊盖住的部分看不见，露出的那截由内部的暗色副本接管 */}
+                  <span className={`flex items-center gap-1 text-ink/72 ${active ? 'font-medium' : ''}`}>
+                    <Sparkle className="w-3 h-3 opacity-0" />
                     {n.label}
                   </span>
                 </Link>
