@@ -3,9 +3,8 @@ import { motion } from 'framer-motion'
 import { useCallback, useEffect, useState } from 'react'
 import { useCalendarStore } from '../store/useCalendarStore'
 import { getJieqiState } from '../data/lunar'
-import { Armillary } from './Armillary'
 import { Starfield } from './Starfield'
-import { Ecliptic } from './Ecliptic'
+import { Dial } from './Dial'
 import { TIER_CONFIG, usePerfTier } from './usePerfTier'
 
 export function SceneCanvas() {
@@ -51,14 +50,19 @@ export function SceneCanvas() {
         camera={{ position: [0, 0, 12], fov: 40 }}
         gl={{ antialias: tier !== 'low', alpha: true, powerPreference: 'high-performance' }}
         frameloop={visible ? 'always' : 'never'}
-        style={{ pointerEvents: 'auto' }}
+        style={{ pointerEvents: 'auto', touchAction: 'pan-y' }}
       >
         <ambientLight intensity={0.3} />
         <Starfield tier={tier} />
         {/* 整盘统一缩放：让星盘占屏比例接近参考稿 */}
         <group scale={1.16}>
-          <Armillary tier={tier} onDrag={(dir) => shiftDate(-dir)} />
-          <Ecliptic activeIndex={activeIdx} progress={progress} showTerms={showTerms} />
+          <Dial
+            tier={tier}
+            activeIndex={activeIdx}
+            progress={progress}
+            showTerms={showTerms}
+            onShift={(dir) => shiftDate(dir)}
+          />
         </group>
       </Canvas>
       <div

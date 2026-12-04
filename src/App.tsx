@@ -52,9 +52,11 @@ function Shell() {
           </LazyBoundary>
         </div>
       )}
-      <div className="relative z-10 min-h-screen">
+      {/* 首页的内容层整体让开指针，星盘的拖拽才不会被透明区域挡住；
+          真正的按钮/链接各自把 pointer-events 打开 */}
+      <div className={`relative z-10 min-h-screen ${isHome ? 'pointer-events-none' : ''}`}>
         <Header />
-        <main className="max-w-[440px] mx-auto">
+        <main className={`max-w-[440px] mx-auto ${isHome ? 'pointer-events-none' : ''}`}>
           <Routes>
             <Route path="/" element={<Home />} />
             <Route path="/terms" element={<Terms />} />

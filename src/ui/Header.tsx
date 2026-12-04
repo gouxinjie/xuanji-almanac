@@ -16,7 +16,7 @@ export function Header() {
   const loc = useLocation()
 
   return (
-    <header className="relative z-30 max-w-[440px] mx-auto">
+    <header className="relative z-30 max-w-[440px] mx-auto pointer-events-auto">
       <div className="flex items-start justify-between px-4 pt-3.5">
         <Link to="/" className="flex items-center gap-2.5">
           <Emblem size={42} />

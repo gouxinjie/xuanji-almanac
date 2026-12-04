@@ -8,6 +8,7 @@ export interface DayAlmanac {
   solarD: number
   week: string
   lunarMonth: string
+  lunarMonthCN: string
   lunarDay: string
   lunarYear: string
   yearGZ: string
@@ -26,6 +27,9 @@ export interface DayAlmanac {
   fuPos: string
   caiPos: string
   xiPos: string
+  fuGua: string
+  caiGua: string
+  xiGua: string
   tianShen: string
   tianShenLuck: string
   naYin: string
@@ -52,6 +56,7 @@ export function getDayAlmanac(date: Date): DayAlmanac {
     solarD: date.getDate(),
     week: WEEK[date.getDay()],
     lunarMonth: l.getMonth() > 0 ? `${l.getMonth()}月` : '正月',
+    lunarMonthCN: l.getMonthInChinese(),
     lunarDay: lunarDayCN(l.getDay()),
     lunarYear: l.getYearInGanZhi(),
     yearGZ: l.getYearInGanZhi(),
@@ -70,6 +75,9 @@ export function getDayAlmanac(date: Date): DayAlmanac {
     fuPos: l.getDayPositionFuDesc(),
     caiPos: l.getDayPositionCaiDesc(),
     xiPos: l.getDayPositionXiDesc(),
+    fuGua: l.getDayPositionFu(),
+    caiGua: l.getDayPositionCai(),
+    xiGua: l.getDayPositionXi(),
     tianShen,
     tianShenLuck: l.getDayTianShenLuck(),
     naYin: l.getDayNaYin(),

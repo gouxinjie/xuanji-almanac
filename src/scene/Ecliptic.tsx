@@ -3,7 +3,6 @@ import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { SOLAR_TERMS } from '../data/solarTerms'
 import { useCalendarStore } from '../store/useCalendarStore'
-import { DIAL_TILT, DIAL_Y } from './Armillary'
 import { GlowSprite } from './GlowSprite'
 
 interface Props {
@@ -40,7 +39,7 @@ export function Ecliptic({ activeIndex, progress, showTerms = true }: Props) {
   })
 
   return (
-    <group position={[0, DIAL_Y, 0]} rotation={DIAL_TILT}>
+    <group>
       {/* 外圈细环 + 外侧淡环 */}
       <mesh>
         <ringGeometry args={[RADIUS, RADIUS + 0.011, 192]} />

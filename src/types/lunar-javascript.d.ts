@@ -41,6 +41,8 @@ declare module 'lunar-javascript' {
     getYear(): number
     getMonth(): number
     getDay(): number
+    /** 农历月份中文名，如「十」「闰四」 */
+    getMonthInChinese(): string
     getYearInGanZhi(): string
     getMonthInGanZhi(): string
     getDayInGanZhi(): string

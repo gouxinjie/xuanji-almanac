@@ -83,6 +83,20 @@ body {
 
 .glow-gold { text-shadow: 0 0 22px rgba(233, 201, 124, 0.42); }
 
+/* 详览页 · 描金信息卡 */
+.detail-panel {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgba(233, 201, 124, 0.17);
+  background:
+    radial-gradient(120% 88% at 96% 0%, rgba(52, 76, 128, 0.26), transparent 62%),
+    linear-gradient(165deg, rgba(21, 31, 52, 0.92), rgba(8, 13, 24, 0.95));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 18px 38px -30px rgba(0, 0, 0, 0.95);
+}
+
 /* 择吉/八字页 · 描金面板：暖金描边 + 顶部冷光 */
 .select-panel {
   position: relative;

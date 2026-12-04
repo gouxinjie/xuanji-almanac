@@ -19,6 +19,53 @@ const ACCENT = {
   cinnabar: { rgb: '223,90,80', text: 'text-cinnabar', body: '#f3d3cf', grad: '32,20,26' },
 }
 
+function StepButton({ dir, onClick, label }: { dir: 'prev' | 'next'; onClick: () => void; label: string }) {
+  const gid = `step-chevron-${dir}`
+  return (
+    <button
+      onClick={onClick}
+      aria-label={label}
+      className={`group absolute top-1/2 -translate-y-1/2 w-9 h-9 rounded-full p-px transition-transform duration-200 active:scale-[.9] ${
+        dir === 'prev' ? 'left-0' : 'right-0'
+      }`}
+      style={{
+        background:
+          'linear-gradient(150deg, rgba(247,227,178,.92) 0%, rgba(233,201,124,.34) 36%, rgba(233,201,124,.16) 64%, rgba(247,227,178,.7) 100%)',
+        boxShadow: '0 0 14px -6px rgba(233,201,124,.6)',
+      }}
+    >
+      <span
+        className="flex items-center justify-center w-full h-full rounded-full transition-colors group-active:bg-[rgba(233,201,124,.14)]"
+        style={{
+          background: 'radial-gradient(circle at 50% 30%, rgba(39,51,75,.96) 0%, rgba(7,11,21,.98) 74%)',
+          boxShadow: 'inset 0 1px 1px rgba(255,255,255,.08), inset 0 -6px 11px -7px rgba(0,0,0,.95)',
+        }}
+      >
+        <svg
+          viewBox="0 0 24 24"
+          className="w-[17px] h-[17px] drop-shadow-[0_0_4px_rgba(233,201,124,.4)]"
+          fill="none"
+          aria-hidden="true"
+        >
+          <defs>
+            <linearGradient id={gid} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#fdf2d4" />
+              <stop offset="100%" stopColor="#d9b673" />
+            </linearGradient>
+          </defs>
+          <path
+            d={dir === 'prev' ? 'M15 5.6 8.7 12 15 18.4' : 'M9 5.6 15.3 12 9 18.4'}
+            stroke={`url(#${gid})`}
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </span>
+    </button>
+  )
+}
+
 function YinYangCard({
   tone,
   title,
@@ -101,13 +148,7 @@ export function TodayCard() {
     >
       {/* 大日期 */}
       <div className="relative flex items-center justify-center mt-1">
-        <button
-          onClick={() => shiftDate(-1)}
-          aria-label="前一天"
-          className="absolute left-0 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full border border-[rgba(233,201,124,.28)] text-gold/85 text-[17px] leading-none active:bg-[rgba(233,201,124,.1)] transition-colors"
-        >
-          ‹
-        </button>
+        <StepButton dir="prev" label="前一天" onClick={() => shiftDate(-1)} />
 
         <div className="flex items-baseline gap-1.5">
           <span className="font-date text-ink text-[54px] leading-none tracking-[1px]">{a.solarM}</span>
@@ -116,13 +157,7 @@ export function TodayCard() {
           <span className="font-calligraphy text-gold/85 text-[20px] leading-none">日</span>
         </div>
 
-        <button
-          onClick={() => shiftDate(1)}
-          aria-label="后一天"
-          className="absolute right-0 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full border border-[rgba(233,201,124,.28)] text-gold/85 text-[17px] leading-none active:bg-[rgba(233,201,124,.1)] transition-colors"
-        >
-          ›
-        </button>
+        <StepButton dir="next" label="后一天" onClick={() => shiftDate(1)} />
       </div>
 
       {/* 农历 */}

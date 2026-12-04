@@ -1,10 +1,7 @@
-import { useFrame } from '@react-three/fiber'
-import { useMemo, useRef, useEffect } from 'react'
+import { useMemo, useEffect } from 'react'
 import * as THREE from 'three'
-import type { ThreeEvent } from '@react-three/fiber'
 import { GlyphSprite } from './GlyphSprite'
 import { GlowSprite } from './GlowSprite'
-import type { PerfTier } from './usePerfTier'
 
 const ZHI = ['子', '丑', '寅', '卯', '辰', '巳', '午', '未', '申', '酉', '戌', '亥']
 
@@ -20,11 +17,6 @@ const R_PLATE = 2.03
 
 /** 刻度数量：每 15° 一格，长刻落在地支分界上 */
 const TICKS = 24
-
-/** 全盘倾角，读起来像一只端起来的星盘 */
-export const DIAL_TILT: [number, number, number] = [0.26, 0, -0.04]
-/** 整盘下移一点，给顶部导航留出呼吸间距 */
-export const DIAL_Y = -0.32
 
 /** 细线环：0.5px 以下的 ring 会因像素栅格化变成虚线，统一压到 1px 上下 */
 function HairlineRing({
@@ -100,14 +92,7 @@ function useDotRingTexture() {
   return texture
 }
 
-interface Props {
-  tier: PerfTier
-  onDrag?: (dir: number) => void
-}
-
-export function Armillary({ tier, onDrag }: Props) {
-  const spinRef = useRef<THREE.Group>(null)
-  const drag = useRef({ active: false, lastX: 0, velocity: 0 })
+export function Armillary() {
   const plateTex = usePlateTexture()
   const dotTex = useDotRingTexture()
 
@@ -121,44 +106,8 @@ export function Armillary({ tier, onDrag }: Props) {
     [],
   )
 
-  // 地支为方位标记，不做常驻自转；甩动后靠余速自然停住
-  useFrame((_state, delta) => {
-    const d = drag.current
-    if (!d.active) {
-      d.velocity *= 0.93
-      if (Math.abs(d.velocity) < 0.002) d.velocity = 0
-    }
-    if (spinRef.current) spinRef.current.rotation.z += d.velocity * delta
-  })
-
-  const onDown = (e: ThreeEvent<PointerEvent>) => {
-    drag.current.active = true
-    drag.current.lastX = e.clientX
-    ;(e.target as HTMLElement).setPointerCapture?.(e.pointerId)
-  }
-  const onMove = (e: ThreeEvent<PointerEvent>) => {
-    if (!drag.current.active) return
-    const dx = e.clientX - drag.current.lastX
-    drag.current.lastX = e.clientX
-    drag.current.velocity = dx * 0.012
-  }
-  const onUp = () => {
-    if (drag.current.active && Math.abs(drag.current.velocity) > 0.4) {
-      onDrag?.(Math.sign(drag.current.velocity))
-    }
-    drag.current.active = false
-  }
-
   return (
-    <group
-      position={[0, DIAL_Y, 0]}
-      rotation={DIAL_TILT}
-      scale={tier === 'low' ? 0.95 : 1}
-      onPointerDown={onDown}
-      onPointerMove={onMove}
-      onPointerUp={onUp}
-      onPointerCancel={onUp}
-    >
+    <group>
       {/* 暗盘底：径向渐隐；renderOrder 提前绘制，避免盖住下方的地支 */}
       <mesh position={[0, 0, -0.16]} renderOrder={-2}>
         <circleGeometry args={[R_PLATE, 96]} />
@@ -173,8 +122,8 @@ export function Armillary({ tier, onDrag }: Props) {
         <meshBasicMaterial map={dotTex} transparent depthWrite={false} toneMapped={false} />
       </mesh>
 
-      {/* 十二地支刻度带 + 外侧短刻：与地支一起随拖拽转动 */}
-      <group ref={spinRef}>
+      {/* 十二地支环 + 外侧短刻：随整盘一起转动 */}
+      <group>
         <HairlineRing radius={R_BAND_IN} width={0.014} opacity={0.3} />
         <HairlineRing radius={R_BAND_OUT} width={0.014} opacity={0.24} />
         {Array.from({ length: 12 }, (_, i) => {
