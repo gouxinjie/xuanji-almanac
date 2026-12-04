@@ -154,10 +154,107 @@ body {
     0 14px 30px -26px rgba(0, 0, 0, 0.95);
 }
 
+/* 求签结果卡 · 描金外框 + 内细线 */
+.fortune-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  border: 1px solid rgba(233, 201, 124, 0.46);
+  background:
+    radial-gradient(108% 62% at 50% -4%, rgba(58, 85, 145, 0.26), transparent 66%),
+    linear-gradient(168deg, rgba(18, 28, 49, 0.98), rgba(6, 11, 21, 0.99));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 26px 60px -34px rgba(0, 0, 0, 1),
+    0 0 48px -16px rgba(233, 201, 124, 0.3);
+}
+.fortune-card::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 14px;
+  border: 1px solid rgba(233, 201, 124, 0.17);
+  pointer-events: none;
+}
+/* 卡底云气：底部一圈极淡的暖金雾 */
+.fortune-card::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 46%;
+  pointer-events: none;
+  background: radial-gradient(96% 100% at 50% 132%, rgba(233, 201, 124, 0.11), transparent 68%);
+}
+
+/* 签章：双环金圈 + 内凹冷光 */
+.fortune-seal {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 999px;
+  border: 1px solid rgba(233, 201, 124, 0.64);
+  background: radial-gradient(circle at 50% 40%, rgba(60, 88, 144, 0.5), rgba(11, 17, 30, 0.98) 76%);
+  box-shadow:
+    inset 0 0 14px rgba(233, 201, 124, 0.18),
+    0 0 26px -6px rgba(233, 201, 124, 0.42);
+}
+.fortune-seal::before {
+  content: "";
+  position: absolute;
+  inset: 5px;
+  border-radius: 999px;
+  border: 1px solid rgba(233, 201, 124, 0.26);
+}
+
+/* 签文：描金渐变裁切文字 */
+.fortune-text {
+  background-image: linear-gradient(180deg, #f9e6b2 0%, #e7c179 46%, #c2923f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 18px rgba(233, 201, 124, 0.24));
+}
+
+/* 求签卡按钮 */
+.fortune-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 132px;
+  padding: 10px 12px;
+  border-radius: 999px;
+  font-family: var(--font-calligraphy);
+  font-size: 13px;
+  letter-spacing: 2px;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition: transform 0.2s ease, background-color 0.2s ease, filter 0.2s ease;
+}
+.fortune-btn:active { transform: scale(0.97); }
+.fortune-btn-ghost {
+  border: 1px solid rgba(233, 201, 124, 0.48);
+  color: var(--color-gold);
+  background: rgba(233, 201, 124, 0.04);
+}
+.fortune-btn-ghost:active { background: rgba(233, 201, 124, 0.13); }
+.fortune-btn-solid {
+  border: 1px solid rgba(248, 230, 186, 0.85);
+  color: #251a08;
+  font-weight: 600;
+  background: linear-gradient(180deg, #f9e8bd 0%, #e9c47e 56%, #d2a355 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.62),
+    0 0 24px -4px rgba(233, 201, 124, 0.7);
+}
+.fortune-btn-solid:active { filter: brightness(0.95); }
+
 /* 高对比度模式：背景裁切填充的文字会被系统画成"空文字"，退回单色文字保证可读 */
 @media (forced-colors: active) {
   .gold-title,
-  .gold-text {
+  .gold-text,
+  .fortune-text {
     background: none !important;
     color: CanvasText !important;
     -webkit-text-fill-color: CanvasText !important;
@@ -211,6 +308,112 @@ body {
   background: linear-gradient(180deg, rgba(6, 10, 22, 0.3) 0%, rgba(6, 10, 22, 0.95) 16%, rgba(6, 10, 22, 1) 38%);
 }
 
+/* ---- 内页动态背景 ----------------------------------------------------------
+   page-shell 的底色不透明，静态星云到这层就断了，所以环境层要挂在 page-shell
+   内部、z-index:-1（父级 z-index:10 已建立层叠上下文）：盖住底色，位于正文之下。
+   漂移用「背景铺满 + 整层位移一个瓦片周期」实现无缝循环，位移距离必须等于
+   background-size，否则循环点会跳；元素四边各外扩一个瓦片，位移后仍能盖满。
+--------------------------------------------------------------------------- */
+.ambient {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* 这里刻意不写 will-change：图层随页面高度增长，常驻提升会把整页尺寸的位图
+   押在内存里；动画一旦真正跑起来，浏览器本来就会为 transform/opacity 建层。
+   层尺寸同理，星云用固定 px 外扩，不用百分比，免得长页面越撑越大。 */
+.ambient-nebula,
+.ambient-stars,
+.ambient-twinkle {
+  position: absolute;
+  pointer-events: none;
+}
+
+/* 星云：冷蓝压顶、暖金沉底，缓慢明灭并游移，避免「静止的雾」显得假 */
+.ambient-nebula {
+  inset: -90px;
+  background:
+    radial-gradient(ellipse 62% 32% at 78% 2%, rgba(66, 96, 186, 0.32), transparent 70%),
+    radial-gradient(ellipse 46% 26% at 12% 20%, rgba(104, 68, 158, 0.22), transparent 72%),
+    radial-gradient(ellipse 74% 24% at 46% 98%, rgba(233, 201, 124, 0.1), transparent 76%);
+  animation: ambient-breathe 14s ease-in-out infinite alternate;
+}
+
+@keyframes ambient-breathe {
+  from { opacity: 0.45; transform: scale(1) translate3d(0, 0, 0); }
+  to { opacity: 1; transform: scale(1.12) translate3d(-3.5%, -2.5%, 0); }
+}
+
+.ambient-stars {
+  background-repeat: repeat;
+}
+
+/* 细星远景：密度高、颗粒小，约 1 分钟上移一个瓦片（≈4px/s），读作星尘整体流动 */
+.ambient-stars--far {
+  --tile: 240px;
+  inset: calc(-1 * var(--tile));
+  background-size: var(--tile) var(--tile);
+  background-image:
+    radial-gradient(1.5px 1.5px at 18px 34px, rgba(255, 248, 226, 0.95), transparent),
+    radial-gradient(1.2px 1.2px at 74px 12px, rgba(214, 228, 255, 0.8), transparent),
+    radial-gradient(1.3px 1.3px at 132px 62px, rgba(255, 248, 226, 0.85), transparent),
+    radial-gradient(1.1px 1.1px at 196px 28px, rgba(214, 228, 255, 0.7), transparent),
+    radial-gradient(1.2px 1.2px at 44px 118px, rgba(255, 248, 226, 0.75), transparent),
+    radial-gradient(1.4px 1.4px at 158px 142px, rgba(236, 226, 196, 0.9), transparent),
+    radial-gradient(1.1px 1.1px at 102px 186px, rgba(214, 228, 255, 0.68), transparent),
+    radial-gradient(1.2px 1.2px at 216px 168px, rgba(255, 248, 226, 0.78), transparent),
+    radial-gradient(1.3px 1.3px at 62px 216px, rgba(233, 201, 124, 0.7), transparent),
+    radial-gradient(1.1px 1.1px at 186px 224px, rgba(214, 228, 255, 0.62), transparent);
+  animation: ambient-drift-far 60s linear infinite;
+}
+
+@keyframes ambient-drift-far {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(0, calc(-1 * var(--tile)), 0); }
+}
+
+/* 近景亮星：颗粒更大、带柔光晕，斜向上漂（≈14px/s），远景近景速度差才有纵深 */
+.ambient-stars--near {
+  --tile: 360px;
+  inset: calc(-1 * var(--tile));
+  background-size: var(--tile) var(--tile);
+  background-image:
+    radial-gradient(6px 6px at 96px 44px, rgba(242, 204, 128, 0.16), transparent 72%),
+    radial-gradient(2.2px 2.2px at 96px 44px, rgba(255, 236, 190, 0.95), transparent),
+    radial-gradient(7px 7px at 268px 128px, rgba(198, 218, 255, 0.14), transparent 72%),
+    radial-gradient(1.9px 1.9px at 268px 128px, rgba(255, 252, 242, 1), transparent),
+    radial-gradient(1.8px 1.8px at 42px 236px, rgba(214, 228, 255, 0.85), transparent),
+    radial-gradient(1.6px 1.6px at 206px 302px, rgba(242, 204, 128, 0.7), transparent),
+    radial-gradient(1.4px 1.4px at 330px 216px, rgba(255, 249, 231, 0.8), transparent);
+  animation: ambient-drift-near 26s linear infinite;
+}
+
+@keyframes ambient-drift-near {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(calc(-1 * var(--tile)), calc(-1 * var(--tile)), 0); }
+}
+
+/* 静止的几颗亮星做明灭：不位移，只淡入淡出，给整体一点「活气」 */
+.ambient-twinkle {
+  --tile: 300px;
+  inset: calc(-1 * var(--tile));
+  background-size: var(--tile) var(--tile);
+  background-repeat: repeat;
+  background-image:
+    radial-gradient(1.8px 1.8px at 66px 82px, rgba(255, 252, 240, 1), transparent),
+    radial-gradient(1.6px 1.6px at 218px 176px, rgba(233, 201, 124, 0.95), transparent),
+    radial-gradient(1.7px 1.7px at 142px 268px, rgba(214, 228, 255, 0.95), transparent);
+  animation: ambient-twinkle 4.5s ease-in-out infinite alternate;
+}
+
+@keyframes ambient-twinkle {
+  from { opacity: 0.1; }
+  to { opacity: 0.95; }
+}
+
 .page-head { margin-bottom: 20px; }
 .page-head h1 {
   font-family: var(--font-calligraphy);
@@ -243,6 +446,15 @@ a:focus-visible,
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-up { animation: none; }
   .day-card { transition: none; }
+  /* 环境层退回静态星空：留星点，但不漂移、不明灭 */
+  .ambient-nebula,
+  .ambient-stars,
+  .ambient-twinkle {
+    animation: none;
+  }
+  /* 动画停在 keyframes 起始态会得到最亮的星云，这里取呼吸区间的中值 */
+  .ambient-nebula { opacity: 0.75; }
+  .ambient-twinkle { opacity: 0.55; }
 }
 
 @keyframes twinkle {

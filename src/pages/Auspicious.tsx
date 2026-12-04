@@ -4,6 +4,7 @@ import { findAuspiciousDays, type AuspiciousDay } from '../data/lunar'
 import { useCalendarStore } from '../store/useCalendarStore'
 import { CalendarIcon, ChevronRight, Sparkle, TermIcon } from '../ui/icons'
 import { CloudMotif, GoldTitle, HeroArt } from '../ui/ornaments'
+import { AmbientBackdrop } from '../ui/AmbientBackdrop'
 
 const EVENTS = ['嫁娶', '开市', '动土', '出行', '搬移', '祭祀', '求子']
 const WINDOWS = [30, 60, 90]
@@ -50,6 +51,7 @@ export function Auspicious() {
 
   return (
     <div className="page-shell">
+      <AmbientBackdrop />
       <Hero />
 
       {/* 事项 + 查询范围 */}

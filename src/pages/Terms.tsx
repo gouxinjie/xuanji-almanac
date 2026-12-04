@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { SOLAR_TERMS, termOrdinal } from '../data/solarTerms'
 import { getJieqiState, getYearJieqi } from '../data/lunar'
 import { useCalendarStore } from '../store/useCalendarStore'
+import { AmbientBackdrop } from '../ui/AmbientBackdrop'
 
 const SEASONS = ['春', '夏', '秋', '冬'] as const
 type Season = (typeof SEASONS)[number]
@@ -40,6 +41,7 @@ export function Terms() {
 
   return (
     <div className="page-shell">
+      <AmbientBackdrop />
       {/* 页头 */}
       <div className="relative pb-5 pt-2">
         <div className="flex items-end gap-2">
@@ -176,31 +178,31 @@ export function Terms() {
 
         <div className="relative px-5 pt-4">
           <div className="flex items-center gap-3">
-            <span className="rounded-full border border-[rgba(150,170,210,.22)] bg-[rgba(23,33,52,.85)] px-3 py-[5px] text-[10px] tracking-[1.5px] text-[#cfc8b8]">
+            <span className="rounded-full border border-[rgba(150,170,210,.22)] bg-[rgba(23,33,52,.85)] px-3 py-[5px] text-[10.5px] tracking-[1.5px] text-[#cfc8b8]">
               {term.season} · 第{termOrdinal(term.index)}个节气
             </span>
             {gap && (
-              <span className="text-[10px] tracking-[1px] text-[#9aa0ad]">
+              <span className="text-[10.5px] tracking-[1px] text-[#9aa0ad]">
                 距{gap.name} {gap.days}天
               </span>
             )}
           </div>
 
           <div className="mt-4 flex items-baseline gap-3">
-            <h2 className="font-calligraphy text-[40px] leading-none tracking-[6px] text-gold glow-gold">
+            <h2 className="font-calligraphy text-[34px] leading-none tracking-[5px] text-gold glow-gold">
               {term.name}
             </h2>
-            <span className="text-[12px] tracking-[1px] text-[#8f94a3]">{term.pinyin}</span>
+            <span className="text-[12.5px] tracking-[1px] text-[#8f94a3]">{term.pinyin}</span>
           </div>
 
-          <p className="mt-4 font-calligraphy text-[14px] leading-[1.95] tracking-[1px] text-ink/85">{term.desc}</p>
+          <p className="mt-4 font-calligraphy text-[15px] leading-[1.95] tracking-[1px] text-ink/85">{term.desc}</p>
         </div>
 
         {/* 三候 */}
         <div className="relative px-5 mt-5">
           <div className="mb-2.5 flex items-center gap-2">
             <Diamond className="h-1.5 w-1.5 text-jade/70" />
-            <span className="text-jade/85 text-[11px] tracking-[3px]">七十二候</span>
+            <span className="text-jade/85 text-[11.5px] tracking-[3px]">七十二候</span>
             <Diamond className="h-1 w-1 text-jade/45" />
             <span className="h-px flex-1 bg-[linear-gradient(to_right,rgba(111,179,160,.22),transparent)]" />
           </div>
@@ -210,8 +212,8 @@ export function Terms() {
                 key={h}
                 className="flex-1 rounded-[12px] border border-[rgba(255,255,255,.055)] bg-[rgba(255,255,255,.035)] px-1 py-3 text-center"
               >
-                <div className="text-[#d5cfc2]/70 text-[10px] mb-1.5">{HOU_LABEL[i]}</div>
-                <div className="font-calligraphy text-[#e8e1d3] text-[clamp(9.5px,2.6vw,11.5px)] leading-[1.7]">{h}</div>
+                <div className="text-[#d5cfc2]/70 text-[11.5px] mb-1.5">{HOU_LABEL[i]}</div>
+                <div className="font-calligraphy text-[#e8e1d3] text-[clamp(11px,3vw,13px)] leading-[1.7]">{h}</div>
               </div>
             ))}
           </div>
@@ -229,12 +231,12 @@ export function Terms() {
               key={k}
               className={`flex gap-3 ${i > 0 ? 'mt-3.5 pt-3.5 border-t border-[rgba(232,200,119,.08)]' : ''}`}
             >
-              <span className="shrink-0 w-9 font-calligraphy text-gold/85 text-[13px] tracking-[2px] leading-relaxed">
+              <span className="shrink-0 w-9 font-calligraphy text-gold/85 text-[13.5px] tracking-[2px] leading-relaxed">
                 {k}
               </span>
-              <span className="flex-1 text-ink/70 text-[12px] leading-[1.85]">
+              <span className="flex-1 text-ink/70 text-[13px] leading-[1.85]">
                 {v}
-                {author && <span className="text-muted/60 text-[10px] ml-1.5">— {author}</span>}
+                {author && <span className="text-muted/60 text-[10.5px] ml-1.5 whitespace-nowrap">— {author}</span>}
               </span>
             </div>
           ))}

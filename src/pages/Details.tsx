@@ -3,6 +3,7 @@ import { getDayAlmanac } from '../data/lunar'
 import { useCalendarStore } from '../store/useCalendarStore'
 import { CalendarIcon } from '../ui/icons'
 import { CloudMotif, GoldTitle, HeroArt, RingArrow } from '../ui/ornaments'
+import { AmbientBackdrop } from '../ui/AmbientBackdrop'
 
 export function Details() {
   const date = useCalendarStore((s) => s.currentDate)
@@ -14,6 +15,7 @@ export function Details() {
 
   return (
     <div className="page-shell">
+      <AmbientBackdrop />
       {/* 页脚山水：两侧与上缘用夜色渐隐，避免在 440 宽容器里露出矩形硬边 */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-[230px] overflow-hidden">
         <FootArt className="h-full w-full select-none opacity-70" />

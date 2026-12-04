@@ -2,6 +2,7 @@ import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { motion, useReducedMotion } from 'framer-motion'
 import { getBazi, type BaziResult } from '../data/lunar'
 import { CalendarIcon, ChevronDown, ClockIcon, MoonIcon, SunIcon } from '../ui/icons'
+import { AmbientBackdrop } from '../ui/AmbientBackdrop'
 
 const HOURS = [
   { label: '子时 (23-1)', v: 0 }, { label: '丑时 (1-3)', v: 2 },
@@ -22,6 +23,16 @@ const GOLD_TEXT: CSSProperties = {
   backgroundClip: 'text',
   color: 'transparent',
   filter: 'drop-shadow(0 0 18px rgba(233,201,124,.28))',
+}
+
+/** 五行展示顺序与配色：金木水火土，缺者置灰 */
+const WX_ORDER = ['金', '木', '水', '火', '土']
+const WX_STYLE: Record<string, string> = {
+  金: 'border-[rgba(220,228,240,.26)] bg-[rgba(146,158,180,.12)] text-[#dee4ef]',
+  木: 'border-[rgba(127,212,193,.26)] bg-[rgba(48,92,88,.34)] text-[#b8d6cc]',
+  水: 'border-[rgba(138,164,214,.28)] bg-[rgba(46,66,106,.4)] text-[#c2d1ea]',
+  火: 'border-[rgba(223,90,80,.26)] bg-[rgba(116,50,42,.34)] text-[#e9b4ab]',
+  土: 'border-[rgba(233,201,124,.26)] bg-[rgba(233,201,124,.09)] text-[#e6d3a4]',
 }
 
 export function Bazi() {
@@ -71,8 +82,22 @@ export function Bazi() {
   // 年干甲丙戊庚壬为阳年，乙丁己辛癸为阴年
   const yinYang = '甲丙戊庚壬'.includes(result.year[0]) ? '阳年' : '阴年'
 
+  // 日主：日干五行 + 阴阳，如「癸水 · 阴」
+  const dayMasterWx = result.dayWuXing[0]
+  const dayMasterYinYang = '甲丙戊庚壬'.includes(result.dayMaster) ? '阳' : '阴'
+
+  // 四柱八字五行个数（四天干 + 四地支，共 8 字）
+  const wxCounts = useMemo(() => {
+    const counts: Record<string, number> = { 金: 0, 木: 0, 水: 0, 火: 0, 土: 0 }
+    for (const wx of [result.yearWuXing, result.monthWuXing, result.dayWuXing, result.timeWuXing]) {
+      for (const ch of wx) if (ch in counts) counts[ch] += 1
+    }
+    return counts
+  }, [result])
+
   return (
     <div className="page-shell">
+      <AmbientBackdrop />
       <div className="page-head relative">
         <h1 className="gold-text" style={GOLD_TEXT}>八字排盘</h1>
         <p>生辰四柱 · 五行纳音</p>
@@ -138,7 +163,7 @@ export function Bazi() {
           <button
             type="button"
             onClick={doCalc}
-            className="relative mx-auto mt-4 flex h-[52px] w-[58%] items-center justify-center gap-2 overflow-hidden rounded-full active:scale-[.992] transition-transform"
+            className="relative mx-auto mt-4 flex h-[46px] w-[46%] items-center justify-center gap-1.5 overflow-hidden rounded-full active:scale-[.992] transition-transform"
             style={{
               background: 'linear-gradient(180deg,#f8e6b6 0%,#e7c886 42%,#c9a257 100%)',
               border: '1px solid rgba(255,240,205,.6)',
@@ -148,10 +173,10 @@ export function Bazi() {
           >
             <span
               aria-hidden="true"
-              className="pointer-events-none absolute inset-x-8 top-0 h-1/2 rounded-full bg-[linear-gradient(180deg,rgba(255,255,255,.32),transparent)]"
+              className="pointer-events-none absolute inset-x-7 top-0 h-1/2 rounded-full bg-[linear-gradient(180deg,rgba(255,255,255,.32),transparent)]"
             />
-            <TaijiMark className="relative h-6 w-6 text-[#241705]" />
-            <span className="relative font-calligraphy text-[22px] tracking-[7px] text-[#241705]">排盘</span>
+            <TaijiMark className="relative h-5 w-5 text-[#241705]" />
+            <span className="relative font-calligraphy text-[17px] tracking-[5px] text-[#241705]">排盘</span>
           </button>
         </div>
       </section>
@@ -165,7 +190,7 @@ export function Bazi() {
         {/* 四柱标题 */}
         <div className="mb-3 mt-6 flex items-center gap-2.5">
           <span className="section-ornament" aria-hidden="true" />
-          <h2 className="font-calligraphy text-[20px] tracking-[2px] text-gold">四柱</h2>
+          <h2 className="font-calligraphy text-[17px] tracking-[2px] text-gold">四柱</h2>
           <span className="text-[11px] tracking-[2px] text-muted/55">{yinYang}</span>
           <span className="h-px flex-1 bg-[linear-gradient(to_right,rgba(233,201,124,.42),rgba(233,201,124,.1))]" />
           <RidgeLine className="h-6 w-[70px] shrink-0 text-[#8fa3c4]/35" />
@@ -188,14 +213,14 @@ export function Bazi() {
                 {p.label}
               </span>
 
-              <div className="gold-text relative mt-2 font-calligraphy text-[35px] leading-[1.1] tracking-[2px]" style={GOLD_TEXT}>
+              <div className="gold-text relative mt-2 font-calligraphy text-[29px] leading-[1.12] tracking-[2px]" style={GOLD_TEXT}>
                 <span className="block">{p.gz[0]}</span>
                 <span className="block">{p.gz[1]}</span>
               </div>
 
               <span className="my-2 h-px w-full bg-[linear-gradient(to_right,transparent,rgba(233,201,124,.24),transparent)]" />
 
-              <span className="text-[11.5px] tracking-[1.5px] text-[#e2d7c1]">{p.wx}</span>
+              <span className="text-[11px] tracking-[1.5px] text-[#e2d7c1]">{p.wx}</span>
               <span className="mt-0.5 text-[10px] tracking-[1px] text-muted/55">{p.naYin}</span>
               <span className="mt-2 rounded-md border border-[rgba(127,212,193,.24)] bg-[rgba(48,92,88,.34)] px-[7px] py-[2px] text-[10px] tracking-[1px] text-[#b8d6cc]">
                 {p.shi}
@@ -204,7 +229,7 @@ export function Bazi() {
           ))}
         </div>
 
-        {/* 纳音 */}
+        {/* 命盘概览 */}
         <section className="select-panel relative mt-5 overflow-hidden px-4 pb-2 pt-3.5">
           <RidgeArt className="pointer-events-none absolute -right-1 top-0 h-[60px] w-[150px] select-none" />
           <CloudBand className="pointer-events-none absolute -bottom-3 -left-4 h-[58px] w-[96px] text-gold/[0.09]" />
@@ -212,23 +237,50 @@ export function Bazi() {
 
           <div className="relative flex items-center gap-2">
             <TaijiMark className="h-4 w-4 text-gold" />
-            <h2 className="font-calligraphy text-[17px] tracking-[2px] text-gold">纳音</h2>
+            <h2 className="font-calligraphy text-[15px] tracking-[2px] text-gold">命盘概览</h2>
             <span className="h-px flex-1 bg-[linear-gradient(to_right,rgba(233,201,124,.34),rgba(233,201,124,.04))]" />
           </div>
 
           <div className="relative">
-            <div className="flex items-center justify-between py-3">
-              <span className="font-calligraphy text-[13.5px] tracking-[2px] text-[#ded3bd]">日主</span>
-              <span className="gold-text font-calligraphy text-[20px] tracking-[2px]" style={GOLD_TEXT}>
-                {result.dayMaster}
+            <div className="flex items-center justify-between gap-3 py-3">
+              <span className="shrink-0 font-calligraphy text-[13.5px] tracking-[2px] text-[#ded3bd]">日主</span>
+              <span className="flex items-baseline gap-1.5">
+                <span className="gold-text font-calligraphy text-[18px] tracking-[2px]" style={GOLD_TEXT}>
+                  {result.dayMaster}
+                </span>
+                <span className="font-calligraphy text-[11.5px] tracking-[1.5px] text-[#ded3bd]/75">
+                  {dayMasterWx} · {dayMasterYinYang}
+                </span>
               </span>
             </div>
             <div className="h-px bg-[rgba(233,201,124,.1)]" />
             <div className="flex items-center justify-between gap-4 py-3">
               <span className="shrink-0 font-calligraphy text-[13.5px] tracking-[2px] text-[#ded3bd]">十神</span>
-              <span className="text-right text-[12.5px] tracking-[1.5px] text-[#eadcb8]/90">
+              <span className="text-right text-[12px] tracking-[1.5px] text-[#eadcb8]/90">
                 {result.shiShenGan.filter((s) => s !== '日主').join(' · ')}
               </span>
+            </div>
+            <div className="h-px bg-[rgba(233,201,124,.1)]" />
+            <div className="flex items-center justify-between gap-3 py-3">
+              <span className="shrink-0 font-calligraphy text-[13.5px] tracking-[2px] text-[#ded3bd]">五行</span>
+              <span className="flex flex-wrap justify-end gap-1.5">
+                {WX_ORDER.map((name) => (
+                  <span
+                    key={name}
+                    className={`flex items-center gap-1 rounded-md border px-[7px] py-[2px] text-[10.5px] tracking-[1px] ${
+                      wxCounts[name] ? WX_STYLE[name] : 'border-[rgba(233,201,124,.12)] text-muted/40'
+                    }`}
+                  >
+                    {name}
+                    <span className="font-date text-[11px]">{wxCounts[name]}</span>
+                  </span>
+                ))}
+              </span>
+            </div>
+            <div className="h-px bg-[rgba(233,201,124,.1)]" />
+            <div className="flex items-center justify-between gap-3 py-3">
+              <span className="font-calligraphy text-[13.5px] tracking-[2px] text-[#ded3bd]">生肖</span>
+              <span className="font-calligraphy text-[15px] tracking-[2px] text-[#eadcb8]">属{result.animal}</span>
             </div>
           </div>
         </section>
@@ -273,7 +325,7 @@ function NumSelect({
           aria-label={ariaLabel}
           value={value}
           onChange={(e) => onChange(+e.target.value)}
-          className="h-full w-full appearance-none rounded-[10px] bg-transparent pr-5 text-center font-date text-[23px] tracking-[1px] text-[#f2e4c6] outline-none"
+          className="h-full w-full appearance-none rounded-[10px] bg-transparent pr-5 text-center font-date text-[21px] tracking-[1px] text-[#f2e4c6] outline-none"
         >
           {options.map((o) => (
             <option key={o} value={o}>{o}</option>

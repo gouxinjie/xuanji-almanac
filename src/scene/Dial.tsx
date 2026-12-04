@@ -11,8 +11,8 @@ const DIAL_TILT: [number, number, number] = [0.26, 0, -0.04]
 /** 整盘下移一点，给顶部导航留出呼吸间距 */
 const DIAL_Y = -0.32
 
-/** 静置时的常驻慢转：约 80 秒一圈，看得出在走，又不抢视线 */
-const IDLE_SPIN = 0.08
+/** 静置时的常驻慢转：约 60 秒一圈，看得出在走，又不抢视线 */
+const IDLE_SPIN = 0.105
 /** 拖拽 1px 对应的转角，让盘面跟手 */
 const DRAG_GAIN = 0.005
 /** 松手后仍算「甩动」的角速度阈值（rad/s） */
