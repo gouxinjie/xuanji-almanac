@@ -61,7 +61,7 @@ npm start        # 等同于 preview，3900 端口
 
 ## 部署
 
-线上地址：<http://xuanji.gouxinjie.com>（ECS `47.101.33.206`，站点根目录 `/var/www/xuanji-almanac/dist`，不启用 HTTPS）。站点由 nginx 直接托管构建产物，服务器上不跑 Node 进程、不放源码。
+线上地址：<http://xuanji.gouxinjie.com>（不启用 HTTPS）。站点由 nginx 直接托管构建产物，服务器上不跑 Node 进程、不放源码；服务器地址等主机侧信息只保存在部署环境的 Secret 中，不写进仓库，详见 [DEPLOY.md](./DEPLOY.md)。
 
 发布走 GitHub Actions：push 到 `main` 即自动构建，只把 `dist/` 同步到服务器并 reload nginx。
 

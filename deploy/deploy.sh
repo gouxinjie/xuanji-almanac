@@ -6,14 +6,14 @@
 # 日常发布：
 #   bash deploy/deploy.sh
 #
-# 可用环境变量覆盖默认值：
-#   SSH_TARGET=root@47.101.33.206  SSH_PORT=22
+# 可用环境变量覆盖默认值（服务器地址不写死在仓库里，必须显式传入）：
+#   SSH_TARGET=root@<服务器公网IP>  SSH_PORT=22
 #   APP_DIR=/var/www/xuanji-almanac  DOMAIN=xuanji.gouxinjie.com
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-SSH_TARGET="${SSH_TARGET:-root@47.101.33.206}"
+SSH_TARGET="${SSH_TARGET:?请先设置 SSH_TARGET，例如 SSH_TARGET=root@192.0.2.10}"
 SSH_PORT="${SSH_PORT:-22}"
 APP_DIR="${APP_DIR:-/var/www/xuanji-almanac}"
 DOMAIN="${DOMAIN:-xuanji.gouxinjie.com}"

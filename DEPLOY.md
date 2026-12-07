@@ -2,12 +2,14 @@
 
 本文是 `xuanji-almanac` 的生产部署说明，覆盖首次配置、日常发布、验证、回滚与排障。项目本身的开发说明见 [README.md](./README.md)。
 
+> 文中出现的服务器地址统一写作 `192.0.2.10`（RFC 5737 文档保留地址），仅作示例；真实地址只存在于 GitHub Secret `ECS_HOST`，仓库里不保存。
+
 ## 1. 概览
 
 | 项目 | 值 |
 | --- | --- |
 | 线上地址 | <http://xuanji.gouxinjie.com> |
-| 服务器 | 阿里云 ECS `47.101.33.206` |
+| 服务器 | 阿里云 ECS（地址见 Secret `ECS_HOST`，示例 `192.0.2.10`） |
 | 站点根目录 | `/var/www/xuanji-almanac/dist` |
 | 入口端口 | 80（HTTPS 未启用） |
 | 托管方式 | nginx 直接托管静态产物，无 Node 进程 |
@@ -39,7 +41,7 @@ nginx 配置安装后的路径为 `/etc/nginx/conf.d/server_xuanji-almanac.conf`
 
 ### 3.1 前置条件
 
-1. **DNS**：`xuanji.gouxinjie.com` 的 A 记录指向 `47.101.33.206`，可在本机验证：
+1. **DNS**：`xuanji.gouxinjie.com` 的 A 记录指向服务器公网 IP（下文用 `192.0.2.10` 代指），可在本机验证：
 
    ```bash
    nslookup xuanji.gouxinjie.com 223.5.5.5
@@ -72,13 +74,13 @@ nginx 配置安装后的路径为 `/etc/nginx/conf.d/server_xuanji-almanac.conf`
 
 ```bash
 ssh-keygen -t ed25519 -C "github-actions@xuanji" -f xuanji_deploy -N ""
-ssh-copy-id -i xuanji_deploy.pub root@47.101.33.206
+ssh-copy-id -i xuanji_deploy.pub root@192.0.2.10
 ```
 
 验证免密登录：
 
 ```bash
-ssh -i xuanji_deploy root@47.101.33.206 'echo ok'
+ssh -i xuanji_deploy root@192.0.2.10 'echo ok'
 ```
 
 ### 3.3 GitHub Secrets
@@ -88,7 +90,7 @@ ssh -i xuanji_deploy root@47.101.33.206 'echo ok'
 | Secret | 必填 | 说明 |
 | --- | --- | --- |
 | `ECS_SSH_KEY` | 是 | `xuanji_deploy` 私钥全文，含 `BEGIN` / `END` 两行 |
-| `ECS_HOST` | 否 | 默认 `47.101.33.206` |
+| `ECS_HOST` | 是 | 服务器公网 IP，workflow 只从这里读取，缺失时发布会直接失败 |
 | `ECS_USER` | 否 | 默认 `root` |
 | `ECS_PORT` | 否 | 默认 `22` |
 
@@ -136,11 +138,12 @@ CI 依次执行：
 本地或 CI 不可用时：
 
 ```bash
-bash deploy/deploy.sh --init   # 首次：构建、上传、安装 nginx 配置、reload、校验
-bash deploy/deploy.sh          # 之后：构建、上传、reload、校验
+# SSH_TARGET 必填，脚本里不保存服务器地址
+SSH_TARGET=root@192.0.2.10 bash deploy/deploy.sh --init   # 首次：构建、上传、安装 nginx 配置、reload、校验
+SSH_TARGET=root@192.0.2.10 bash deploy/deploy.sh          # 之后：构建、上传、reload、校验
 ```
 
-可用环境变量覆盖默认值：`SSH_TARGET`、`SSH_PORT`、`APP_DIR`、`DOMAIN`。脚本用 `tar` 经 SSH 传输，不依赖服务器上的 `rsync`，Windows Git Bash 下可直接运行。
+可用环境变量覆盖默认值：`SSH_TARGET`（必填）、`SSH_PORT`、`APP_DIR`、`DOMAIN`。脚本用 `tar` 经 SSH 传输，不依赖服务器上的 `rsync`，Windows Git Bash 下可直接运行。
 
 ## 6. 验证
 
@@ -208,12 +211,12 @@ push 后 CI 会自动构建并覆盖服务器上的 `dist/`。nginx 配置也在
 - 完全退出代理后 `ipconfig /flushdns`
 - 或把该域名加入直连规则、关闭 fake-ip
 - 或关闭浏览器的“安全 DNS / DoH”
-- 用真实 IP 验证链路：`curl.exe -I --resolve xuanji.gouxinjie.com:80:47.101.33.206 http://xuanji.gouxinjie.com/`
+- 用真实 IP 验证链路：`curl.exe -I --resolve xuanji.gouxinjie.com:80:192.0.2.10 http://xuanji.gouxinjie.com/`
 
 ### 9.3 手机 / 移动网络打不开
 
 - 分别用 WiFi 与移动数据测试，判断是本地网络还是运营商
-- 打开 `http://47.101.33.206`，出现 nginx 的 403 页面说明网络通、只是域名解析问题
+- 打开 `http://192.0.2.10`，出现 nginx 的 403 页面说明网络通、只是域名解析问题
 - 大陆 ECS 上未备案域名访问 80 可能被运营商拦截，表现为超时或提示页。此时可放开 `listen 3900` 用非 80 端口访问
 
 ### 9.4 CI 常见失败
